@@ -1,10 +1,12 @@
-from flask import Blueprint, render_template
+from flask import Blueprint, render_template, request
 from sqlalchemy import func
 
 from models import db, User, QuizResult, DoubtLog, Resource
 from auth_utils import teacher_required, login_required
 
 bp = Blueprint("dashboards", __name__)
+
+VALID_CLASSES = {"5", "6", "7"}
 
 COMING_SOON = [
     {"icon": "🌐", "title": "Kannada / English interface",
@@ -76,3 +78,25 @@ def analytics():
               .order_by(DoubtLog.asked_at.desc()).limit(8).all())
     return render_template("teacher/analytics.html", classes=classes,
                            subjects=subjects, top=top, recent=recent)
+
+
+@bp.route("/teacher/student-view", endpoint="student_view")
+@teacher_required
+def student_view():
+    selected_class = (request.args.get("class") or "5").strip()
+    if selected_class not in VALID_CLASSES:
+        selected_class = "5"
+
+    # Read-only query: never mutates g.user, session, or database state
+    resources = (
+        Resource.query
+        .filter_by(class_name=selected_class)
+        .order_by(Resource.uploaded_at.desc())
+        .all()
+    )
+
+    return render_template(
+        "teacher/student_view.html",
+        preview_class=selected_class,
+        resources=resources,
+    )

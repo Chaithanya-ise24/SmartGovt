@@ -1,5 +1,3 @@
-import time
-
 from flask import (Blueprint, render_template, request, redirect,
                    url_for, flash, g, current_app)
 
@@ -7,19 +5,19 @@ from models import db, QuizResult
 from auth_utils import role_required
 from services.ai_service import AIError, generate_quiz
 from services.stats import compute_streak
+from services.store import save_quiz, pop_quiz
 from blueprints.ai import _rate_limited
 
 bp = Blueprint("student", __name__)
 
 SUBJECTS = ["Science", "Mathematics", "Social Science", "English"]
-QUIZ_TTL = 30 * 60
-_active_quizzes = {}          # user_id -> quiz kept on the server, never in the cookie
 
 
-def _cleanup():
-    now = time.time()
-    for uid in [u for u, q in _active_quizzes.items() if now - q["created"] > QUIZ_TTL]:
-        _active_quizzes.pop(uid, None)
+def _demo_quiz(chapter):
+    return [{"question": f"Demo question {i} about {chapter}?",
+             "options": ["Option A", "Option B", "Option C", "Option D"],
+             "answer_index": i % 4,
+             "explanation": "Sample explanation (demo mode)."} for i in range(1, 6)]
 
 
 @bp.route("/student/quiz", methods=["GET", "POST"])
@@ -37,20 +35,22 @@ def quiz():
             flash("Too many AI requests. Please try again later.", "error")
             return redirect(url_for("student.quiz"))
 
-        try:
-            questions = generate_quiz(g.user.class_name, subject, chapter, language)
-        except AIError as exc:
-            current_app.logger.warning("Quiz generation failed: %s", exc)
-            flash("The AI service is busy, so the quiz could not be made. Please try again.", "error")
-            return redirect(url_for("student.quiz"))
-        except Exception:
-            current_app.logger.exception("Quiz generation error")
-            flash("The quiz could not be generated. Please try again.", "error")
-            return redirect(url_for("student.quiz"))
+        if current_app.config.get("AI_DEMO_MODE", True):
+            questions = _demo_quiz(chapter)
+            flash("DEMO MODE: these are sample questions, not live AI.", "warning")
+        else:
+            try:
+                questions = generate_quiz(g.user.class_name, subject, chapter, language)
+            except AIError as exc:
+                current_app.logger.warning("Quiz generation failed: %s", exc)
+                flash("The AI service is busy, so the quiz could not be made. Please try again.", "error")
+                return redirect(url_for("student.quiz"))
+            except Exception:
+                current_app.logger.exception("Quiz generation error")
+                flash("The quiz could not be generated. Please try again.", "error")
+                return redirect(url_for("student.quiz"))
 
-        _cleanup()
-        _active_quizzes[g.user.id] = {"subject": subject, "chapter": chapter,
-                                      "questions": questions, "created": time.time()}
+        save_quiz(g.user.id, subject, chapter, questions)
         display = [{"question": q["question"], "options": q["options"]} for q in questions]
         return render_template("quiz_questions.html", questions=display,
                                subject=subject, chapter=chapter)
@@ -61,8 +61,7 @@ def quiz():
 @bp.route("/student/quiz/submit", methods=["POST"])
 @role_required("student")
 def submit_quiz():
-    _cleanup()
-    quiz_data = _active_quizzes.pop(g.user.id, None)      # one-time use
+    quiz_data = pop_quiz(g.user.id)          # one-time use, expires after 30 minutes
     if not quiz_data:
         flash("Your quiz has expired. Please start again.", "error")
         return redirect(url_for("student.quiz"))

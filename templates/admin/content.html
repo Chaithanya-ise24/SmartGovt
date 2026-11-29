@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block main_class %}max-w-5xl{% endblock %}
+
+{% block content %}
+<div class="mt-4 space-y-6">
+  <!-- Header & Class Filter -->
+  <div class="bg-white rounded-2xl shadow p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div>
+      <h1 class="text-xl sm:text-2xl font-bold text-sky-800">🗂️ Content Oversight</h1>
+      <p class="text-xs sm:text-sm text-gray-600 mt-0.5">Review uploaded library documents and recent student doubts.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-1 text-xs sm:text-sm">
+        <a href="{{ url_for('oversight.content') }}"
+           class="px-2.5 py-1 rounded-md font-medium {{ 'bg-sky-600 text-white' if not selected_class else 'text-gray-700 hover:bg-gray-200' }}">
+          All
+        </a>
+        {% for c in ['5', '6', '7'] %}
+          <a href="{{ url_for('oversight.content', **{'class': c}) }}"
+             class="px-2.5 py-1 rounded-md font-medium {{ 'bg-sky-600 text-white' if selected_class == c else 'text-gray-700 hover:bg-gray-200' }}">
+            Class {{ c }}
+          </a>
+        {% endfor %}
+      </div>
+      <a href="{{ url_for('auth.admin_home') }}" class="text-sm font-medium text-sky-700 underline ml-1">← Dashboard</a>
+    </div>
+  </div>
+
+  <!-- Library Resources Table -->
+  <div class="bg-white rounded-2xl shadow p-4 sm:p-6">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-base sm:text-lg font-bold text-gray-800">📚 Uploaded Resources ({{ resources | length }})</h2>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left whitespace-nowrap">
+        <thead class="bg-sky-100 text-sky-900">
+          <tr>
+            <th class="p-2.5 rounded-tl-lg">Title</th>
+            <th class="p-2.5">Class</th>
+            <th class="p-2.5">Category</th>
+            <th class="p-2.5">Subject</th>
+            <th class="p-2.5">Uploaded By</th>
+            <th class="p-2.5">Date</th>
+            <th class="p-2.5 rounded-tr-lg">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in resources %}
+            <tr class="border-t hover:bg-gray-50">
+              <td class="p-2.5 font-medium max-w-xs truncate">
+                <a href="{{ url_for('library.view_resource', resource_id=r.id) }}" class="text-sky-700 underline">
+                  {{ r.title }}
+                </a>
+              </td>
+              <td class="p-2.5">Class {{ r.class_name }}</td>
+              <td class="p-2.5">
+                <span class="px-2 py-0.5 rounded-full text-xs bg-sky-100 text-sky-800">{{ r.category }}</span>
+              </td>
+              <td class="p-2.5 text-gray-600">{{ r.subject or "—" }}</td>
+              <td class="p-2.5 text-gray-700">{{ r.uploader_name }}</td>
+              <td class="p-2.5 text-xs text-gray-500">
+                {{ r.uploaded_at.strftime("%Y-%m-%d %H:%M") if r.uploaded_at else "—" }}
+              </td>
+              <td class="p-2.5">
+                <form method="POST"
+                      action="{{ url_for('library.delete_resource', resource_id=r.id) }}"
+                      onsubmit="return confirm('Delete this document permanently?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="next" value="{{ url_for('oversight.content', **({'class': selected_class} if selected_class else {})) }}">
+                  <button type="submit" class="px-2.5 py-1 bg-red-500 hover:bg-red-600 text-white rounded text-xs font-medium">
+                    🗑️ Delete
+                  </button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="7" class="p-4 text-center text-gray-500">
+                No documents found{{ ' for Class ' ~ selected_class if selected_class else '' }}.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Latest 50 Doubts Table -->
+  <div class="bg-white rounded-2xl shadow p-4 sm:p-6">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-base sm:text-lg font-bold text-gray-800">💡 Recent Student Doubts (Latest 50)</h2>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="bg-purple-100 text-purple-900">
+          <tr>
+            <th class="p-2.5 rounded-tl-lg whitespace-nowrap">Student</th>
+            <th class="p-2.5 whitespace-nowrap">Class</th>
+            <th class="p-2.5 whitespace-nowrap">Subject</th>
+            <th class="p-2.5">Question</th>
+            <th class="p-2.5 rounded-tr-lg whitespace-nowrap">Asked At</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in doubts %}
+            <tr class="border-t hover:bg-gray-50 align-top">
+              <td class="p-2.5 font-medium text-gray-800 whitespace-nowrap">{{ d.student_name }}</td>
+              <td class="p-2.5 whitespace-nowrap">
+                {{ 'Class ' ~ d.class_name if d.class_name != '-' else '—' }}
+              </td>
+              <td class="p-2.5 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-full text-xs bg-purple-100 text-purple-800">{{ d.subject }}</span>
+              </td>
+              <td class="p-2.5 text-gray-700 min-w-[220px]">{{ d.question }}</td>
+              <td class="p-2.5 text-xs text-gray-500 whitespace-nowrap">
+                {{ d.asked_at.strftime("%Y-%m-%d %H:%M") if d.asked_at else "—" }}
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="5" class="p-4 text-center text-gray-500">
+                No student doubts logged{{ ' for Class ' ~ selected_class if selected_class else '' }}.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

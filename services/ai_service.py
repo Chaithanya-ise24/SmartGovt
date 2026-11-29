@@ -74,6 +74,72 @@ DEMO_UNMATCHED_RESPONSE_KN = (
     "ಉತ್ಪಾದಿತ ಉತ್ತರಕ್ಕಾಗಿ ಲೈವ್ Gemini AI ಅನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ."
 )
 
+DEMO_QUIZ_EN = [
+    {
+        "question": "Which part of a green plant makes food using sunlight?",
+        "options": ["Root", "Leaf", "Stem", "Flower"],
+        "answer_index": 1,
+        "explanation": "Green leaves use sunlight, water, and air to make food.",
+    },
+    {
+        "question": "What happens when liquid water is heated on a stove?",
+        "options": ["It freezes into ice", "It turns into water vapour", "It becomes salt", "It turns into soil"],
+        "answer_index": 1,
+        "explanation": "Heating liquid water changes it into gas called water vapour.",
+    },
+    {
+        "question": "Which organ pumps blood to all parts of our body?",
+        "options": ["Lungs", "Stomach", "Heart", "Brain"],
+        "answer_index": 2,
+        "explanation": "The heart beats continuously to pump blood throughout the body.",
+    },
+    {
+        "question": "How many straight sides does a triangle have?",
+        "options": ["2", "3", "4", "5"],
+        "answer_index": 1,
+        "explanation": "A triangle is a closed shape with 3 straight sides.",
+    },
+    {
+        "question": "Which gas in the air do humans breathe in to live?",
+        "options": ["Oxygen", "Helium", "Carbon dioxide", "Argon"],
+        "answer_index": 0,
+        "explanation": "We breathe in oxygen so our body can produce energy.",
+    },
+]
+
+DEMO_QUIZ_KN = [
+    {
+        "question": "ಸೂರ್ಯನ ಬೆಳಕನ್ನು ಬಳಸಿ ಆಹಾರ ತಯಾರಿಸುವ ಸಸ್ಯದ ಭಾಗ ಯಾವುದು?",
+        "options": ["ಬೇರು", "ಎಲೆ", "ಕಾಂಡ", "ಹೂವು"],
+        "answer_index": 1,
+        "explanation": "ಹಸಿರು ಎಲೆಗಳು ಸೂರ್ಯನ ಬೆಳಕು, ನೀರು ಮತ್ತು ಗಾಳಿಯಿಂದ ಆಹಾರ ತಯಾರಿಸುತ್ತವೆ.",
+    },
+    {
+        "question": "ನೀರನ್ನು ಬಿಸಿ ಮಾಡಿದಾಗ ಏನಾಗುತ್ತದೆ?",
+        "options": ["ಮಂಜುಗಡ್ಡೆಯಾಗುತ್ತದೆ", "ನೀರಾವಿಯಾಗುತ್ತದೆ", "ಉಪ್ಪಾಗುತ್ತದೆ", "ಮಣ್ಣಾಗುತ್ತದೆ"],
+        "answer_index": 1,
+        "explanation": "ನೀರನ್ನು ಬಿಸಿ ಮಾಡಿದಾಗ ಅದು ಆವಿಯಾಗಿ ಗಾಳಿಯಲ್ಲಿ ಸೇರುತ್ತದೆ.",
+    },
+    {
+        "question": "ದೇಹದ ಎಲ್ಲಾ ಭಾಗಗಳಿಗೆ ರಕ್ತವನ್ನು ಪಂಪ್ ಮಾಡುವ ಅಂಗ ಯಾವುದು?",
+        "options": ["ಶ್ವಾಸಕೋಶ", "ಹೊಟ್ಟೆ", "ಹೃದಯ", "ಮೆದುಳು"],
+        "answer_index": 2,
+        "explanation": "ಹೃದಯವು ನಿರಂತರವಾಗಿ ಬಡಿದು ದೇಹಕ್ಕೆ ರಕ್ತವನ್ನು ಪಂಪ್ ಮಾಡುತ್ತದೆ.",
+    },
+    {
+        "question": "ತ್ರಿಭುಜಕ್ಕೆ ಎಷ್ಟು ಬದಿಗಳಿರುತ್ತವೆ?",
+        "options": ["2", "3", "4", "5"],
+        "answer_index": 1,
+        "explanation": "ತ್ರಿಭುಜವು 3 ನೇರ ಬದಿಗಳನ್ನು ಹೊಂದಿರುವ ಆಕೃತಿಯಾಗಿದೆ.",
+    },
+    {
+        "question": "ಮನುಷ್ಯರು ಉಸಿರಾಡಲು ಬಳಸುವ ಅನಿಲ ಯಾವುದು?",
+        "options": ["ಆಮ್ಲಜನಕ", "ಹೀಲಿಯಂ", "ಇಂಗಾಲದ ಡೈಆಕ್ಸೈಡ್", "ಆರ್ಗಾನ್"],
+        "answer_index": 0,
+        "explanation": "ನಾವು ಉಸಿರಾಡಲು ಗಾಳಿಯಿಂದ ಆಮ್ಲಜನಕವನ್ನು ತೆಗೆದುಕೊಳ್ಳುತ್ತೇವೆ.",
+    },
+]
+
 
 class AIError(Exception):
     """Safe, user-facing-independent exception for AI service failures."""
@@ -252,6 +318,13 @@ def _run_gemini_request(operation, model_name, request):
     raise AIError("Gemini is temporarily unavailable.")
 
 
+def _is_demo_mode():
+    try:
+        return bool(current_app.config.get("AI_DEMO_MODE", False))
+    except RuntimeError:
+        return os.getenv("AI_DEMO_MODE", "").strip().lower() in ("1", "true", "yes")
+
+
 def demo_chat_reply(message, language="en"):
     normalized_message = message.casefold() if isinstance(message, str) else ""
     use_kannada = language == "kn"
@@ -264,6 +337,11 @@ def demo_chat_reply(message, language="en"):
             return "DEMO MODE — Sample answer (not live AI-generated): " + sample
 
     return DEMO_UNMATCHED_RESPONSE_KN if use_kannada else DEMO_UNMATCHED_RESPONSE
+
+
+def demo_quiz(language="en"):
+    source = DEMO_QUIZ_KN if language == "kn" else DEMO_QUIZ_EN
+    return [dict(q, options=list(q["options"])) for q in source]
 
 
 def _language_name(language):
@@ -293,6 +371,7 @@ def _client(timeout=REQUEST_TIMEOUT_SECONDS):
     try:
         client = genai.Client(
             api_key=api_key,
+            vertexai=api_key.startswith("AQ."),
             http_options=types.HttpOptions(timeout=int(timeout * 1000)),
         )
         return client, model_name
@@ -439,6 +518,9 @@ def explain_image(image_bytes, mime_type, language="en"):
 
 
 def generate_quiz(class_name, subject, chapter, language="en", context=None):
+    if _is_demo_mode():
+        return demo_quiz(language)
+
     client, model_name = _client()
     language_name = _language_name(language)
     prompt = (

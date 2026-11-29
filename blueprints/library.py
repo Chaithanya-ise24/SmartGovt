@@ -154,4 +154,8 @@ def delete_resource(resource_id):
     db.session.delete(resource)
     db.session.commit()
     flash("Document deleted.", "success")
+
+    next_url = (request.form.get("next") or "").strip()
+    if next_url.startswith("/") and not next_url.startswith("//"):
+        return redirect(next_url)
     return redirect(url_for("library.documents"))

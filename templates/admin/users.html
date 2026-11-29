@@ -2,67 +2,78 @@
 {% block main_class %}max-w-5xl{% endblock %}
 {% block content %}
 <div class="flex justify-between items-center mt-4 mb-4">
-  <h1 class="text-xl font-bold">👤 User Management</h1>
-  <a href="{{ url_for('auth.admin_home') }}" class="underline text-sky-700">← Dashboard</a>
+  <h1 class="text-xl font-bold" data-i18n="users.title">👤 User Management</h1>
+  <a href="{{ url_for('auth.admin_home') }}" data-i18n="users.back_dashboard" class="underline text-sky-700">← Dashboard</a>
 </div>
 
 <div class="grid md:grid-cols-3 gap-4 mb-6">
   <!-- Add student -->
   <form method="post" action="{{ url_for('admin.admin_add_user') }}" class="bg-white rounded-xl shadow p-4 space-y-2">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <h2 class="font-bold">Add Student</h2>
+    <h2 class="font-bold" data-i18n="users.add_student">Add Student</h2>
     <input type="hidden" name="role" value="student">
-    <input name="name" placeholder="Student name" class="w-full border rounded p-2" required>
+    <input name="name" data-i18n-placeholder="users.student_name" placeholder="Student name" class="w-full border rounded p-2" required>
     <select name="grade" class="w-full border rounded p-2" required>
-      <option value="">Class</option><option>5</option><option>6</option><option>7</option>
+      <option value="" data-i18n="users.class_placeholder">Class</option>
+      <option value="5">5</option>
+      <option value="6">6</option>
+      <option value="7">7</option>
     </select>
-    <input name="roll" type="number" min="1" placeholder="Roll number" class="w-full border rounded p-2" required>
-    <button class="w-full bg-sky-600 text-white py-2 rounded">Create (PIN {{ default_pin }})</button>
+    <input name="roll" type="number" min="1" data-i18n-placeholder="users.roll_placeholder" placeholder="Roll number" class="w-full border rounded p-2" required>
+    <button class="w-full bg-sky-600 text-white py-2 rounded">
+      <span data-i18n="users.create_student">Create Student</span> (PIN {{ default_pin }})
+    </button>
   </form>
 
   <!-- Add teacher -->
   <form method="post" action="{{ url_for('admin.admin_add_user') }}" class="bg-white rounded-xl shadow p-4 space-y-2">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <h2 class="font-bold">Add Teacher</h2>
+    <h2 class="font-bold" data-i18n="users.add_teacher">Add Teacher</h2>
     <input type="hidden" name="role" value="teacher">
-    <input name="name" placeholder="Teacher name" class="w-full border rounded p-2" required>
-    <input name="username" placeholder="Username" class="w-full border rounded p-2" required>
-    <input name="password" type="password" placeholder="Temporary password (8+ chars)" class="w-full border rounded p-2" required>
-    <button class="w-full bg-sky-600 text-white py-2 rounded">Create Teacher</button>
+    <input name="name" data-i18n-placeholder="users.teacher_name" placeholder="Teacher name" class="w-full border rounded p-2" required>
+    <input name="username" data-i18n-placeholder="users.username" placeholder="Username" class="w-full border rounded p-2" required>
+    <input name="password" type="password" data-i18n-placeholder="users.temp_password" placeholder="Temporary password (8+ chars)" class="w-full border rounded p-2" required>
+    <button data-i18n="users.create_teacher" class="w-full bg-sky-600 text-white py-2 rounded">Create Teacher</button>
   </form>
 
   <!-- CSV import -->
   <form method="post" action="{{ url_for('admin.admin_import_csv') }}" enctype="multipart/form-data" class="bg-white rounded-xl shadow p-4 space-y-2">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <h2 class="font-bold">Import Class (CSV)</h2>
-    <p class="text-sm text-gray-600">Columns: <code>name,class,roll</code></p>
+    <h2 class="font-bold" data-i18n="users.import_csv">Import Class (CSV)</h2>
+    <p class="text-sm text-gray-600"><span data-i18n="users.columns_label">Columns:</span> <code>name,class,roll</code></p>
     <input type="file" name="csv_file" accept=".csv" class="w-full text-sm" required>
-    <button class="w-full bg-sky-600 text-white py-2 rounded">Upload &amp; Create</button>
+    <button data-i18n="users.upload_create" class="w-full bg-sky-600 text-white py-2 rounded">Upload &amp; Create</button>
   </form>
 </div>
 
 <!-- Filters -->
 <form method="get" class="flex flex-wrap gap-2 mb-3">
   <select name="role" class="border rounded p-2 bg-white">
-    <option value="">All roles</option>
-    <option value="student" {{ 'selected' if role=='student' }}>Students</option>
-    <option value="teacher" {{ 'selected' if role=='teacher' }}>Teachers</option>
+    <option value="" data-i18n="users.all_roles">All roles</option>
+    <option value="student" data-i18n="users.role_students" {{ 'selected' if role=='student' }}>Students</option>
+    <option value="teacher" data-i18n="users.role_teachers" {{ 'selected' if role=='teacher' }}>Teachers</option>
   </select>
   <select name="grade" class="border rounded p-2 bg-white">
-    <option value="">All classes</option>
+    <option value="" data-i18n="users.all_classes">All classes</option>
     {% for c in ['5','6','7'] %}<option {{ 'selected' if grade==c }}>{{ c }}</option>{% endfor %}
   </select>
-  <input name="q" value="{{ q }}" placeholder="Search name" class="border rounded p-2 bg-white">
-  <button class="bg-gray-700 text-white px-4 rounded">Filter</button>
+  <input name="q" value="{{ q }}" data-i18n-placeholder="users.search_name" placeholder="Search name" class="border rounded p-2 bg-white">
+  <button data-i18n="users.filter_btn" class="bg-gray-700 text-white px-4 rounded">Filter</button>
 </form>
 
 <!-- User table -->
 <div class="bg-white rounded-xl shadow overflow-x-auto">
   <table class="w-full text-sm">
     <thead class="bg-sky-100 text-left">
-      <tr><th class="p-2">Name</th><th class="p-2">Role</th><th class="p-2">Class</th>
-          <th class="p-2">Roll / Username</th><th class="p-2">PIN / Password</th>
-          <th class="p-2">Status</th><th class="p-2">Actions</th></tr>
+      <tr>
+        <th class="p-2" data-i18n="users.col_name">Name</th>
+        <th class="p-2" data-i18n="users.col_role">Role</th>
+        <th class="p-2" data-i18n="users.col_class">Class</th>
+        <th class="p-2" data-i18n="users.col_roll_user">Roll / Username</th>
+        <th class="p-2" data-i18n="users.col_pin_pw">PIN / Password</th>
+        <th class="p-2" data-i18n="users.col_status">Status</th>
+        <th class="p-2" data-i18n="users.col_actions">Actions</th>
+      </tr>
     </thead>
     <tbody>
     {% for u in users %}
@@ -82,29 +93,29 @@
             {% set real = 'Set by user' %}
           {% endif %}
           <span class="pin-text font-mono" data-real="{{ real }}">••••</span>
-          <button type="button" class="pin-toggle ml-1" title="Show or hide">👁</button>
+          <button type="button" class="pin-toggle ml-1" data-i18n-title="pw.toggle_title" title="Show or hide">👁</button>
         </td>
         <td class="p-2">
-          {% if not u.active %}<span class="text-red-600">Deactivated</span>
-          {% elif u.is_locked() %}<span class="text-orange-600">Locked</span>
-          {% else %}<span class="text-green-700">Active</span>{% endif %}
+          {% if not u.active %}<span class="text-red-600" data-i18n="users.status_deactivated">Deactivated</span>
+          {% elif u.is_locked() %}<span class="text-orange-600" data-i18n="users.status_locked">Locked</span>
+          {% else %}<span class="text-green-700" data-i18n="users.status_active">Active</span>{% endif %}
         </td>
         <td class="p-2 flex gap-1 flex-wrap">
           <form method="post" action="{{ url_for('admin.admin_reset_pin', uid=u.id) }}"
                 onsubmit="return confirm('Reset login for {{ u.name|e }}?')">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="px-2 py-1 bg-yellow-400 rounded">Reset</button></form>
+            <button data-i18n="users.btn_reset" class="px-2 py-1 bg-yellow-400 rounded">Reset</button></form>
           <form method="post" action="{{ url_for('admin.admin_toggle_user', uid=u.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="px-2 py-1 bg-gray-300 rounded">{{ 'Deactivate' if u.active else 'Activate' }}</button></form>
+            <button data-i18n="{{ 'users.btn_deactivate' if u.active else 'users.btn_activate' }}" class="px-2 py-1 bg-gray-300 rounded">{{ 'Deactivate' if u.active else 'Activate' }}</button></form>
           <form method="post" action="{{ url_for('admin.admin_delete_user', uid=u.id) }}"
                 onsubmit="return confirm('Permanently delete {{ u.name|e }} and all their scores?')">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="px-2 py-1 bg-red-500 text-white rounded">Delete</button></form>
+            <button data-i18n="users.btn_delete" class="px-2 py-1 bg-red-500 text-white rounded">Delete</button></form>
         </td>
       </tr>
     {% else %}
-      <tr><td colspan="7" class="p-4 text-center text-gray-500">No users found.</td></tr>
+      <tr><td colspan="7" data-i18n="users.empty" class="p-4 text-center text-gray-500">No users found.</td></tr>
     {% endfor %}
     </tbody>
   </table>

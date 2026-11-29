@@ -58,3 +58,29 @@ class DoubtLog(db.Model):
     topic = db.Column(db.String(200))
     question = db.Column(db.Text)
     asked_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class ChatMessage(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
+    role = db.Column(db.String(10), nullable=False)      # "user" | "assistant"
+    content = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class ActiveQuiz(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey("user.id"), unique=True, nullable=False)
+    subject = db.Column(db.String(50))
+    chapter = db.Column(db.String(150))
+    payload = db.Column(db.Text, nullable=False)         # JSON of the 5 questions
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class ResourceChunk(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    resource_id = db.Column(db.Integer, db.ForeignKey("resource.id"), nullable=False, index=True)
+    class_name = db.Column(db.String(10), index=True)
+    subject = db.Column(db.String(50))
+    page = db.Column(db.Integer)
+    text = db.Column(db.Text, nullable=False)

@@ -5,7 +5,7 @@ import secrets
 from flask import (Blueprint, render_template, request, redirect,
                    url_for, flash, abort, current_app)
 
-from models import db, User, QuizResult, DoubtLog
+from models import db, User, QuizResult, DoubtLog, ChatMessage, ActiveQuiz
 from auth_utils import admin_required
 
 bp = Blueprint("admin", __name__)
@@ -175,6 +175,8 @@ def admin_delete_user(uid):
     name = user.name
     QuizResult.query.filter_by(student_id=user.id).delete()
     DoubtLog.query.filter_by(student_id=user.id).delete()
+    ChatMessage.query.filter_by(student_id=user.id).delete()
+    ActiveQuiz.query.filter_by(student_id=user.id).delete()
     db.session.delete(user)
     db.session.commit()
     flash(f"{name} and all their data were deleted.", "success")

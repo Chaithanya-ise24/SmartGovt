@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block main_class %}max-w-5xl{% endblock %}
+
+{% block content %}
+<div class="mt-4 space-y-6">
+  <!-- Header -->
+  <div class="bg-white rounded-2xl shadow p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <div>
+      <h1 class="text-xl sm:text-2xl font-bold text-sky-800">🛡️ School Overview</h1>
+      <p class="text-xs sm:text-sm text-gray-600 mt-0.5">Whole-school activity, quiz trends, and top performers.</p>
+    </div>
+    <a href="{{ url_for('auth.admin_home') }}" class="text-sm font-medium text-sky-700 underline self-start sm:self-auto">← Dashboard</a>
+  </div>
+
+  <!-- Stat Cards (2 columns on 360px mobile, 5 columns on desktop) -->
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+    <div class="bg-white rounded-xl shadow p-4 border-t-4 border-sky-500">
+      <div class="text-xs font-medium text-gray-500 uppercase tracking-wide">Active Students</div>
+      <div class="text-2xl font-extrabold text-sky-700 mt-1">{{ totals.students }}</div>
+    </div>
+    <div class="bg-white rounded-xl shadow p-4 border-t-4 border-indigo-500">
+      <div class="text-xs font-medium text-gray-500 uppercase tracking-wide">Teachers</div>
+      <div class="text-2xl font-extrabold text-indigo-700 mt-1">{{ totals.teachers }}</div>
+    </div>
+    <div class="bg-white rounded-xl shadow p-4 border-t-4 border-emerald-500">
+      <div class="text-xs font-medium text-gray-500 uppercase tracking-wide">Documents</div>
+      <div class="text-2xl font-extrabold text-emerald-700 mt-1">{{ totals.documents }}</div>
+    </div>
+    <div class="bg-white rounded-xl shadow p-4 border-t-4 border-amber-500">
+      <div class="text-xs font-medium text-gray-500 uppercase tracking-wide">Quizzes Taken</div>
+      <div class="text-2xl font-extrabold text-amber-700 mt-1">{{ totals.quizzes }}</div>
+    </div>
+    <div class="col-span-2 sm:col-span-1 bg-white rounded-xl shadow p-4 border-t-4 border-purple-500">
+      <div class="text-xs font-medium text-gray-500 uppercase tracking-wide">Doubts Asked</div>
+      <div class="text-2xl font-extrabold text-purple-700 mt-1">{{ totals.doubts }}</div>
+    </div>
+  </div>
+
+  <!-- Bar Chart: Quizzes per day (Last 14 days, IST) -->
+  <div class="bg-white rounded-2xl shadow p-4 sm:p-6">
+    <h2 class="text-base sm:text-lg font-bold text-gray-800">📅 Quizzes Taken — Last 14 Days (IST)</h2>
+    <p class="text-xs text-gray-500 mb-3">Daily quiz submissions across all classes.</p>
+    <div class="relative w-full h-56 sm:h-64">
+      <canvas id="quizzesDailyChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Two-Column Row on Tablet/Desktop, Stacked on 360px Mobile -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <!-- Doughnut Chart: Doubts per subject -->
+    <div class="bg-white rounded-2xl shadow p-4 sm:p-6">
+      <h2 class="text-base sm:text-lg font-bold text-gray-800">💡 Doubts by Subject</h2>
+      <p class="text-xs text-gray-500 mb-3">Distribution of student questions asked.</p>
+      <div id="doubtsChartWrap" class="relative w-full h-56 sm:h-64 hidden">
+        <canvas id="doubtsSubjectChart"></canvas>
+      </div>
+      <div id="doubtsEmptyMsg" class="h-48 flex items-center justify-center text-sm text-gray-500 bg-gray-50 rounded-xl">
+        No doubts logged yet.
+      </div>
+    </div>
+
+    <!-- Bar Chart: Average Score % per Class -->
+    <div class="bg-white rounded-2xl shadow p-4 sm:p-6">
+      <h2 class="text-base sm:text-lg font-bold text-gray-800">🎯 Average Quiz Score (%) by Class</h2>
+      <p class="text-xs text-gray-500 mb-3">Overall percentage across Classes 5, 6, and 7.</p>
+      <div class="relative w-full h-56 sm:h-64">
+        <canvas id="classAvgChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top 5 Students by Stars -->
+  <div class="bg-white rounded-2xl shadow p-4 sm:p-6">
+    <h2 class="text-base sm:text-lg font-bold text-gray-800 mb-3">⭐ Top 5 Students by Stars</h2>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="bg-sky-100 text-sky-900">
+          <tr>
+            <th class="p-2.5 rounded-tl-lg">#</th>
+            <th class="p-2.5">Student</th>
+            <th class="p-2.5">Class</th>
+            <th class="p-2.5">Roll</th>
+            <th class="p-2.5 text-right rounded-tr-lg">Stars</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in top_students %}
+            <tr class="border-t">
+              <td class="p-2.5 font-bold text-gray-600">{{ loop.index }}</td>
+              <td class="p-2.5 font-medium text-gray-800">{{ s.name }}</td>
+              <td class="p-2.5">Class {{ s.class_name }}</td>
+              <td class="p-2.5">{{ s.roll_no }}</td>
+              <td class="p-2.5 text-right font-bold text-amber-600">⭐ {{ s.stars }}</td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="5" class="p-4 text-center text-gray-500">No active students found.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script id="overview-chart-data" type="application/json">{{ chart_data | tojson }}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  (function () {
+    var dataEl = document.getElementById("overview-chart-data");
+    if (!dataEl || typeof Chart === "undefined") return;
+
+    var data = JSON.parse(dataEl.textContent || "{}");
+    var quizDaysLabels = data.quizDaysLabels || [];
+    var quizDaysCounts = data.quizDaysCounts || [];
+    var doubtSubjectLabels = data.doubtSubjectLabels || [];
+    var doubtSubjectCounts = data.doubtSubjectCounts || [];
+    var classLabels = data.classLabels || [];
+    var classAverages = data.classAverages || [];
+
+    // 1. Quizzes per day (Bar)
+    var dailyCtx = document.getElementById("quizzesDailyChart");
+    if (dailyCtx) {
+      new Chart(dailyCtx, {
+        type: "bar",
+        data: {
+          labels: quizDaysLabels,
+          datasets: [{
+            label: "Quizzes",
+            data: quizDaysCounts,
+            backgroundColor: "#0284c7",
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { maxRotation: 45, minRotation: 0, font: { size: 10 } } },
+            y: { beginAtZero: true, ticks: { precision: 0 } }
+          }
+        }
+      });
+    }
+
+    // 2. Doubts per subject (Doughnut)
+    var doubtsWrap = document.getElementById("doubtsChartWrap");
+    var doubtsEmpty = document.getElementById("doubtsEmptyMsg");
+    var doubtsCtx = document.getElementById("doubtsSubjectChart");
+    if (doubtsCtx && doubtSubjectLabels.length > 0) {
+      if (doubtsWrap) doubtsWrap.classList.remove("hidden");
+      if (doubtsEmpty) doubtsEmpty.classList.add("hidden");
+
+      new Chart(doubtsCtx, {
+        type: "doughnut",
+        data: {
+          labels: doubtSubjectLabels,
+          datasets: [{
+            data: doubtSubjectCounts,
+            backgroundColor: ["#0284c7", "#7c3aed", "#059669", "#d97706", "#e11d48", "#4f46e5"]
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } }
+          }
+        }
+      });
+    }
+
+    // 3. Average % per class (Bar)
+    var classCtx = document.getElementById("classAvgChart");
+    if (classCtx) {
+      new Chart(classCtx, {
+        type: "bar",
+        data: {
+          labels: classLabels,
+          datasets: [{
+            label: "Average %",
+            data: classAverages,
+            backgroundColor: ["#38bdf8", "#818cf8", "#34d399"],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100,
+              ticks: {
+                callback: function (v) { return v + "%"; }
+              }
+            }
+          }
+        }
+      });
+    }
+  })();
+</script>
+{% endblock %}

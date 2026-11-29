@@ -39,8 +39,8 @@ def create_app():
             cur.close()
 
     # Blueprints (members: the Leader registers yours here)
-    from blueprints import auth, admin, library, ai, student, dashboards
-    for module in (auth, admin, library, ai, student, dashboards):
+    from blueprints import auth, admin, library, ai, student, dashboards, overview, oversight
+    for module in (auth, admin, library, ai, student, dashboards, overview, oversight):
         app.register_blueprint(module.bp)
 
     # Seed admin account
@@ -81,4 +81,3 @@ app = create_app()
 
 if __name__ == "__main__":
     app.run(debug=True)
-    

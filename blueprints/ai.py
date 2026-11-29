@@ -3,19 +3,19 @@ from collections import defaultdict, deque
 from io import BytesIO
 
 from PIL import Image, UnidentifiedImageError
-from flask import (Blueprint, render_template, request, redirect,
-                   url_for, flash, g, session, current_app, send_file, abort)
+from flask import (Blueprint, render_template, request, redirect, url_for,
+                   flash, g, session, current_app, send_file, abort)
 
 from auth_utils import role_required
 from models import db, DoubtLog
 from services.ai_service import AIError, chat_reply, demo_chat_reply, explain_image
+from services.store import add_chat, get_chat, clear_chat
 
 bp = Blueprint("ai", __name__)
 
 SUBJECTS = ["Science", "Mathematics", "Social Science", "English"]
 MAX_CALLS_PER_HOUR = 20
 _calls = defaultdict(deque)
-_histories = {}            # user_id -> chat history on the server (not in the cookie)
 
 DEMO_IMAGE_RESULT = {
     "summary": ["This is a sample explanation (demo mode).",
@@ -41,6 +41,12 @@ def _lang(value):
     return "kn" if value == "kn" else "en"
 
 
+def _demo_notice(language):
+    return ("DEMO MODE ಸಕ್ರಿಯವಾಗಿದೆ. ಇದು ಮಾದರಿ ಉತ್ತರ, ಲೈವ್ AI ಉತ್ತರ ಅಲ್ಲ."
+            if language == "kn"
+            else "DEMO MODE is enabled. This is a sample response, not live AI.")
+
+
 def _chat_answer(history, message, language, subject=None, context=None):
     if current_app.config.get("AI_DEMO_MODE", True):
         return demo_chat_reply(message, language), True
@@ -63,16 +69,9 @@ def _looks_like_image(data, mimetype=None):
     return detected is not None and (mimetype is None or detected == mimetype)
 
 
-def _demo_notice(language):
-    return ("DEMO MODE ಸಕ್ರಿಯವಾಗಿದೆ. ಇದು ಮಾದರಿ ಉತ್ತರ, ಲೈವ್ AI ಉತ್ತರ ಅಲ್ಲ."
-            if language == "kn"
-            else "DEMO MODE is enabled. This is a sample response, not live AI.")
-
-
 @bp.route("/student/doubt", methods=["GET", "POST"])
 @role_required("student")
 def doubt():
-    history = _histories.setdefault(g.user.id, [])
     selected_language = _lang(session.get("doubt_language", "en"))
     selected_subject = session.get("doubt_subject", "")
 
@@ -94,31 +93,31 @@ def doubt():
             flash("You have asked many questions. Please try again later.", "error")
         else:
             try:
-                answer, demo_mode = _chat_answer(
-                    list(history[-10:]), message, language,
-                    subject=subject or None,
-                    context=f"Student class: {g.user.class_name}")
+                history = get_chat(g.user.id, limit=10)
+                context = f"Student class: {g.user.class_name}"
+                try:
+                    answer, demo_mode = _chat_answer(history, message, language,
+                                                     subject=subject or None, context=context)
+                except AIError as exc:
+                    # Live AI failed: show a sample answer instead of an empty error
+                    current_app.logger.warning("AI doubt chat failed, using demo: %s", exc)
+                    answer, demo_mode = demo_chat_reply(message, language), True
+                    flash("The AI service is busy. Showing a sample answer instead.", "warning")
                 if demo_mode:
                     flash(_demo_notice(language), "warning")
 
                 db.session.add(DoubtLog(student_id=g.user.id, subject=subject or None,
                                         topic=message[:60], question=message))
                 db.session.commit()
-
-                history.append({"role": "user", "content": message})
-                history.append({"role": "assistant", "content": answer})
-                del history[:-20]
-            except AIError as exc:
-                db.session.rollback()
-                current_app.logger.warning("AI doubt chat rejected: %s", exc)
-                flash("The AI service is busy right now. Please try again in a minute.", "error")
+                add_chat(g.user.id, "user", message)
+                add_chat(g.user.id, "assistant", answer)
             except Exception:
                 db.session.rollback()
                 current_app.logger.exception("AI doubt chat error")
                 flash("Sorry, something went wrong. Please try again.", "error")
         return redirect(url_for("ai.doubt"))
 
-    return render_template("student/doubt.html", history=history,
+    return render_template("student/doubt.html", history=get_chat(g.user.id, limit=20),
                            selected_language=selected_language,
                            selected_subject=selected_subject, subjects=SUBJECTS)
 
@@ -126,7 +125,7 @@ def doubt():
 @bp.route("/student/doubt/clear", methods=["POST"])
 @role_required("student")
 def clear_doubt():
-    _histories.pop(g.user.id, None)
+    clear_chat(g.user.id)
     return redirect(url_for("ai.doubt"))
 
 

@@ -2,28 +2,30 @@
 {% block content %}
 <div class="bg-white rounded-xl shadow p-6 mt-6">
   <div class="flex mb-4 gap-2">
-    <button onclick="show('student')" id="tab-student" class="flex-1 py-2 rounded bg-sky-600 text-white">🎒 Student</button>
-    <button onclick="show('staff')" id="tab-staff" class="flex-1 py-2 rounded bg-gray-200">👩‍🏫 Staff</button>
+    <button onclick="show('student')" id="tab-student" data-i18n="login.tab_student" class="flex-1 py-2 rounded bg-sky-600 text-white">🎒 Student</button>
+    <button onclick="show('staff')" id="tab-staff" data-i18n="login.tab_staff" class="flex-1 py-2 rounded bg-gray-200">👩‍🏫 Staff</button>
   </div>
 
   <form id="form-student" method="post" class="space-y-3">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="login_type" value="student">
     <select name="grade" class="w-full border rounded p-2" required>
-      <option value="">Select Class</option>
-      <option>5</option><option>6</option><option>7</option>
+      <option value="" data-i18n="login.select_class">Select Class</option>
+      <option value="5" data-i18n="login.class_5">Class 5</option>
+      <option value="6" data-i18n="login.class_6">Class 6</option>
+      <option value="7" data-i18n="login.class_7">Class 7</option>
     </select>
-    <input name="roll" type="number" placeholder="Roll Number" class="w-full border rounded p-2" required>
-    <input name="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" class="w-full border rounded p-2" required>
-    <button class="w-full bg-sky-600 text-white py-2 rounded">Login</button>
+    <input name="roll" type="number" data-i18n-placeholder="login.roll" placeholder="Roll Number" class="w-full border rounded p-2" required>
+    <input name="pin" type="password" inputmode="numeric" maxlength="4" data-i18n-placeholder="login.pin" placeholder="4-digit PIN" class="w-full border rounded p-2" required>
+    <button data-i18n="login.submit" class="w-full bg-sky-600 text-white py-2 rounded">Login</button>
   </form>
 
   <form id="form-staff" method="post" class="space-y-3 hidden">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="login_type" value="staff">
-    <input name="username" placeholder="Username" class="w-full border rounded p-2" required>
-    <input name="password" type="password" placeholder="Password" class="w-full border rounded p-2" required>
-    <button class="w-full bg-sky-600 text-white py-2 rounded">Login</button>
+    <input name="username" data-i18n-placeholder="login.username" placeholder="Username" class="w-full border rounded p-2" required>
+    <input name="password" type="password" data-i18n-placeholder="login.password" placeholder="Password" class="w-full border rounded p-2" required>
+    <button data-i18n="login.submit" class="w-full bg-sky-600 text-white py-2 rounded">Login</button>
   </form>
 </div>
 <script>

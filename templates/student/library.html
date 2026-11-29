@@ -1,4 +1,4 @@
- {% extends "base.html" %}
+{% extends "base.html" %}
 
 {% block main_class %}max-w-5xl{% endblock %}
 
@@ -7,15 +7,15 @@
 <div class="mt-6">
 
     <div class="bg-gradient-to-r from-sky-600 to-blue-700 text-white rounded-2xl p-6 shadow-md">
-        <h1 class="text-3xl font-bold">📚 Digital Library</h1>
+        <h1 class="text-3xl font-bold" data-i18n="lib.title">📚 Digital Library</h1>
         <p class="mt-2 text-sky-100">
-            Explore textbooks, notes and worksheets for Class {{ g.user.class_name }}.
+            <span data-i18n="lib.subtitle">Explore textbooks, notes and worksheets for Class</span> {{ g.user.class_name }}.
         </p>
     </div>
 
     <div class="mt-6 bg-white rounded-2xl shadow p-6">
 
-        <h2 class="text-xl font-bold text-gray-800 mb-4">
+        <h2 class="text-xl font-bold text-gray-800 mb-4" data-i18n="lib.available">
             Available Learning Resources
         </h2>
 
@@ -48,11 +48,13 @@
                 <div class="flex gap-3 mt-5">
 
                     <a href="{{ url_for('library.view_resource', resource_id=resource.id) }}"
+                       data-i18n="lib.view_pdf"
                        class="flex-1 text-center bg-sky-600 hover:bg-sky-700 text-white py-2 rounded-lg font-semibold">
                         View PDF
                     </a>
 
                     <a href="{{ url_for('library.download_resource', resource_id=resource.id) }}"
+                       data-i18n="lib.download"
                        class="flex-1 text-center border border-sky-600 text-sky-700 hover:bg-sky-50 py-2 rounded-lg font-semibold">
                         Download
                     </a>
@@ -69,10 +71,10 @@
 
         <div class="text-center py-12">
             <div class="text-5xl mb-3">📚</div>
-            <h3 class="text-lg font-bold text-gray-700">
+            <h3 class="text-lg font-bold text-gray-700" data-i18n="lib.empty_title">
                 No resources available yet
             </h3>
-            <p class="text-gray-500 mt-2">
+            <p class="text-gray-500 mt-2" data-i18n="lib.empty_desc">
                 Your teacher has not uploaded any resources for your class.
             </p>
         </div>

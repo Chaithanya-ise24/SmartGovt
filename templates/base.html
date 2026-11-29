@@ -9,63 +9,84 @@
   <script src="{{ url_for('static', filename='js/api.js') }}"></script>
   <script src="{{ url_for('static', filename='js/speech.js') }}"></script>
   <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/i18n/core.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/i18n/ai.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/i18n/student.js') }}" defer></script>
 </head>
 <body class="bg-sky-50 min-h-screen">
   <nav class="bg-sky-600 text-white p-4 flex flex-wrap gap-3 justify-between items-center">
     <div class="flex flex-wrap gap-4 items-center">
-    <span class="font-bold text-lg">🏫 SmartGov School – GHPS Varthur</span>
+      <span class="font-bold text-lg" data-i18n="nav.school">🏫 SmartGov School – GHPS Varthur</span>
       {% if g.user %}
         {% block nav_links %}
           {% if g.user.role == 'student' %}
-            <a class="underline" href="{{ url_for('auth.student_home') }}">Home</a>
-            <a class="underline" href="{{ url_for('library.library') }}">Library</a>
-            <a class="underline" href="{{ url_for('ai.doubt') }}">Doubt</a>
-            <a class="underline" href="{{ url_for('ai.snap') }}">Snap</a>
-            <a class="underline" href="{{ url_for('student.quiz') }}">Quiz</a>
-            <a class="underline" href="{{ url_for('student.progress') }}">Progress</a>
+            <a class="underline" href="{{ url_for('auth.student_home') }}" data-i18n="nav.home">Home</a>
+            <a class="underline" href="{{ url_for('library.library') }}" data-i18n="nav.library">Library</a>
+            <a class="underline" href="{{ url_for('ai.doubt') }}" data-i18n="nav.doubt">Doubt</a>
+            <a class="underline" href="{{ url_for('ai.snap') }}" data-i18n="nav.snap">Snap</a>
+            <a class="underline" href="{{ url_for('student.quiz') }}" data-i18n="nav.quiz">Quiz</a>
+            <a class="underline" href="{{ url_for('student.progress') }}" data-i18n="nav.progress">Progress</a>
           {% elif g.user.role == 'teacher' %}
-            <a class="underline" href="{{ url_for('auth.teacher_home') }}">Home</a>
-            <a class="underline" href="{{ url_for('library.documents') }}">Documents</a>
-            <a class="underline" href="{{ url_for('dashboards.analytics') }}">Analytics</a>
+            <a class="underline" href="{{ url_for('auth.teacher_home') }}" data-i18n="nav.home">Home</a>
+            <a class="underline" href="{{ url_for('library.documents') }}" data-i18n="nav.documents">Documents</a>
+            <a class="underline" href="{{ url_for('dashboards.analytics') }}" data-i18n="nav.analytics">Analytics</a>
           {% elif g.user.role == 'admin' %}
-            <a class="underline" href="{{ url_for('auth.admin_home') }}">Home</a>
-            <a class="underline" href="{{ url_for('admin.admin_users') }}">Users</a>
-            <a class="underline" href="{{ url_for('library.documents') }}">Documents</a>
-            <a class="underline" href="{{ url_for('dashboards.analytics') }}">Analytics</a>
+            <a class="underline" href="{{ url_for('auth.admin_home') }}" data-i18n="nav.home">Home</a>
+            <a class="underline" href="{{ url_for('admin.admin_users') }}" data-i18n="nav.users">Users</a>
+            <a class="underline" href="{{ url_for('library.documents') }}" data-i18n="nav.documents">Documents</a>
+            <a class="underline" href="{{ url_for('dashboards.analytics') }}" data-i18n="nav.analytics">Analytics</a>
           {% endif %}
-          <a class="underline" href="{{ url_for('dashboards.coming_soon') }}">🚧 Coming soon</a>
+          <a class="underline" href="{{ url_for('dashboards.coming_soon') }}" data-i18n="nav.coming_soon">🚧 Coming soon</a>
         {% endblock %}
       {% endif %}
     </div>
     <div class="flex gap-3 items-center">
-      <button disabled title="Coming soon" class="bg-white/10 text-white/60 px-2 py-1 rounded text-sm cursor-not-allowed">ಕನ್ನಡ / EN</button>
+      <button id="lang-toggle" type="button" data-i18n-title="nav.lang_title" title="Switch between English and Kannada" class="bg-white/20 hover:bg-white/30 text-white px-2.5 py-1 rounded text-sm font-medium cursor-pointer transition">ಕನ್ನಡ / EN</button>
       {% if g.user %}
-        <span>{{ g.user.name }} ({{ g.user.role }}) · <a class="underline" href="{{ url_for('auth.logout') }}">Logout</a></span>
+        <span>{{ g.user.name }} ({{ g.user.role }}) · <a class="underline" href="{{ url_for('auth.logout') }}" data-i18n="nav.logout">Logout</a></span>
       {% endif %}
     </div>
   </nav>
   <main class="{% block main_class %}max-w-md{% endblock %} mx-auto p-4">
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for cat, msg in messages %}
-        <div class="mb-3 p-3 rounded {{ 'bg-red-100 text-red-700' if cat=='error' else 'bg-amber-100 text-amber-800' if cat=='warning' else 'bg-green-100 text-green-700' }}">{{ msg }}</div>
+        {% set clean_msg = (msg | string | trim) if msg is not none else '' %}
+        {% if clean_msg %}
+          <div role="alert" class="mb-3 p-3 rounded border font-medium {{ 'bg-red-100 text-red-800 border-red-300' if cat == 'error' else 'bg-amber-100 text-amber-900 border-amber-300' if cat == 'warning' else 'bg-green-100 text-green-800 border-green-300' }}">{{ clean_msg }}</div>
+        {% endif %}
       {% endfor %}
     {% endwith %}
     {% block content %}{% endblock %}
   </main>
 
-      <script>
+  <script>
+    // Language toggle button handler
+    (function () {
+      var toggleBtn = document.getElementById('lang-toggle');
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', function () {
+          var current = typeof window.getLanguage === 'function' ? window.getLanguage() : 'en';
+          var next = current === 'kn' ? 'en' : 'kn';
+          if (typeof window.applyLanguage === 'function') {
+            window.applyLanguage(next);
+          }
+        });
+      }
+    })();
+
     // Puts an eye icon inside the right edge of every password box
     document.querySelectorAll('input[type="password"]').forEach(function (input) {
       var wrap = document.createElement('div');
       wrap.className = 'relative w-full';
       input.parentNode.insertBefore(wrap, input);
       wrap.appendChild(input);
-      input.classList.add('pr-10');            // keeps typed text clear of the icon
+      input.classList.add('pr-10');
 
       var btn = document.createElement('button');
-      btn.type = 'button';                     // never submits the form
+      btn.type = 'button';
       btn.textContent = '👁';
       btn.title = 'Show or hide';
+      btn.setAttribute('data-i18n-title', 'pw.toggle_title');
       btn.setAttribute('aria-label', 'Show or hide password');
       btn.className = 'absolute inset-y-0 right-0 px-3 flex items-center text-lg';
       wrap.appendChild(btn);
@@ -76,6 +97,79 @@
         btn.textContent = isHidden ? '🙈' : '👁';
       });
     });
+
+    // Global "Please wait..." on form submit (runs only after browser validation passes)
+    (function () {
+      function getSavedLang() {
+        if (typeof window.getLanguage === 'function') {
+          return window.getLanguage();
+        }
+        var stored = '';
+        try { stored = localStorage.getItem('lang') || ''; } catch (e) {}
+        return (stored || document.documentElement.lang || 'en').toLowerCase();
+      }
+
+      function waitLabel() {
+        return getSavedLang().indexOf('kn') === 0 ? 'ದಯವಿಟ್ಟು ನಿರೀಕ್ಷಿಸಿ...' : 'Please wait...';
+      }
+
+      function setButtonWaiting(btn) {
+        if (!btn || btn.dataset.loadingActive === '1') return;
+        btn.dataset.loadingActive = '1';
+        if (btn.tagName === 'INPUT') {
+          btn.dataset.origLabel = btn.value;
+          btn.value = waitLabel();
+        } else {
+          btn.dataset.origHtml = btn.innerHTML;
+          btn.textContent = waitLabel();
+        }
+        btn.disabled = true;
+        btn.classList.add('opacity-70', 'cursor-not-allowed');
+      }
+
+      function restoreButtons() {
+        document.querySelectorAll('[data-loading-active="1"]').forEach(function (btn) {
+          if (btn.tagName === 'INPUT') {
+            if (btn.dataset.origLabel !== undefined) btn.value = btn.dataset.origLabel;
+          } else if (btn.dataset.origHtml !== undefined) {
+            btn.innerHTML = btn.dataset.origHtml;
+          }
+          btn.disabled = false;
+          btn.classList.remove('opacity-70', 'cursor-not-allowed');
+          delete btn.dataset.loadingActive;
+        });
+      }
+
+      document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (!form || form.tagName !== 'FORM') return;
+        if (event.defaultPrevented) return;                 // e.g. confirm() was cancelled
+        if (form.hasAttribute('data-no-loading')) return;
+        if (form.target === '_blank') return;               // opens in a new tab, page stays
+
+        var activeBtn = event.submitter;
+        var buttons = form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]');
+
+        if (activeBtn && !activeBtn.disabled) {
+          setButtonWaiting(activeBtn);
+        } else if (buttons.length > 0) {
+          setButtonWaiting(buttons[0]);
+        }
+
+        buttons.forEach(function (btn) {
+          if (btn !== activeBtn && !btn.disabled) {
+            btn.dataset.loadingActive = '1';
+            btn.disabled = true;
+            btn.classList.add('opacity-70', 'cursor-not-allowed');
+          }
+        });
+
+        // Safety net: never leave a button stuck if the page does not navigate
+        setTimeout(restoreButtons, 20000);
+      });
+
+      window.addEventListener('pageshow', restoreButtons);
+    })();
   </script>
 </body>
 </html>

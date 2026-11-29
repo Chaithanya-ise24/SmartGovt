@@ -8,29 +8,42 @@
   {% elif g.user and g.user.role == 'teacher' %}
     <div class="bg-white rounded-2xl shadow p-6 mt-6 space-y-5">
       <div>
-        <h1 class="text-2xl font-bold text-sky-700">👩‍🏫 Teacher Dashboard</h1>
-        <p class="text-gray-600 mt-1">Welcome, {{ g.user.name }}. Upload textbooks, notes and worksheets for Classes 5–7.</p>
+        <h1 class="text-2xl font-bold text-sky-700" data-i18n="dash.teacher_title">👩‍🏫 Teacher Dashboard</h1>
+        <p class="text-gray-600 mt-1">
+          <span data-i18n="dash.teacher_welcome">Welcome,</span> {{ g.user.name }}.
+          <span data-i18n="dash.teacher_sub">Upload textbooks, notes and worksheets for Classes 5–7.</span>
+        </p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <a href="{{ url_for('library.documents') }}" class="bg-sky-50 border border-sky-200 p-5 rounded-xl hover:shadow-md block">
           <div class="text-3xl">📂</div>
-          <h2 class="font-bold text-lg text-sky-800 mt-2">Manage Documents</h2>
-          <p class="text-sm text-gray-600 mt-1">Upload new PDFs or remove old files.</p>
+          <h2 class="font-bold text-lg text-sky-800 mt-2" data-i18n="dash.manage_docs">Manage Documents</h2>
+          <p class="text-sm text-gray-600 mt-1" data-i18n="dash.manage_docs_desc">Upload new PDFs or remove old files.</p>
         </a>
         <a href="{{ url_for('dashboards.analytics') }}" class="bg-purple-50 border border-purple-200 p-5 rounded-xl hover:shadow-md block">
           <div class="text-3xl">📊</div>
-          <h2 class="font-bold text-lg text-purple-800 mt-2">Class Analytics</h2>
-          <p class="text-sm text-gray-600 mt-1">Scores, doubts and top students.</p>
+          <h2 class="font-bold text-lg text-purple-800 mt-2" data-i18n="dash.analytics">Class Analytics</h2>
+          <p class="text-sm text-gray-600 mt-1" data-i18n="dash.analytics_desc">Scores, doubts and top students.</p>
         </a>
         <a href="{{ url_for('auth.change_password') }}" class="bg-amber-50 border border-amber-200 p-5 rounded-xl hover:shadow-md block">
           <div class="text-3xl">🔑</div>
-          <h2 class="font-bold text-lg text-amber-800 mt-2">Change Password</h2>
-          <p class="text-sm text-gray-600 mt-1">Update your login password.</p>
+          <h2 class="font-bold text-lg text-amber-800 mt-2" data-i18n="dash.change_pw">Change Password</h2>
+          <p class="text-sm text-gray-600 mt-1" data-i18n="dash.change_pw_desc">Update your login password.</p>
         </a>
-        <div class="bg-gray-50 border border-dashed border-gray-300 p-5 rounded-xl opacity-75">
-          <div class="text-3xl">👀</div>
-          <h2 class="font-bold text-lg text-gray-600 mt-2">Student View <span class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Coming soon</span></h2>
-          <p class="text-sm text-gray-500 mt-1">Preview the app as your students see it.</p>
+        <div class="bg-emerald-50 border border-emerald-200 p-5 rounded-xl flex flex-col justify-between">
+          <div>
+            <div class="text-3xl">👀</div>
+            <h2 class="font-bold text-lg text-emerald-800 mt-2" data-i18n="dash.student_view">Student View</h2>
+            <p class="text-sm text-gray-600 mt-1" data-i18n="dash.student_view_desc">Preview the app as your students see it.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 mt-3">
+            {% for c in ['5', '6', '7'] %}
+              <a href="{{ url_for('dashboards.student_view', **{'class': c}) }}"
+                 class="flex-1 text-center px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg">
+                Class {{ c }}
+              </a>
+            {% endfor %}
+          </div>
         </div>
       </div>
     </div>
@@ -38,37 +51,45 @@
   {% elif g.user and g.user.role == 'admin' %}
     <div class="bg-white rounded-2xl shadow p-6 mt-6 space-y-5">
       <div>
-        <h1 class="text-2xl font-bold text-sky-700">🏫 Headmaster Dashboard</h1>
-        <p class="text-gray-600 mt-1">Welcome, {{ g.user.name }}. Manage accounts, CSV imports and library content.</p>
+        <h1 class="text-2xl font-bold text-sky-700" data-i18n="dash.admin_title">🏫 Headmaster Dashboard</h1>
+        <p class="text-gray-600 mt-1">
+          <span data-i18n="dash.teacher_welcome">Welcome,</span> {{ g.user.name }}.
+          <span data-i18n="dash.admin_sub">Manage accounts, CSV imports and library content.</span>
+        </p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <a href="{{ url_for('admin.admin_users') }}" class="bg-sky-50 border border-sky-200 p-5 rounded-xl hover:shadow-md block">
           <div class="text-3xl">👥</div>
-          <h2 class="font-bold text-lg text-sky-800 mt-2">Manage Users</h2>
-          <p class="text-sm text-gray-600 mt-1">Add students and teachers, CSV import, PIN resets.</p>
+          <h2 class="font-bold text-lg text-sky-800 mt-2" data-i18n="dash.manage_users">Manage Users</h2>
+          <p class="text-sm text-gray-600 mt-1" data-i18n="dash.manage_users_desc">Add students and teachers, CSV import, PIN resets.</p>
         </a>
         <a href="{{ url_for('library.documents') }}" class="bg-emerald-50 border border-emerald-200 p-5 rounded-xl hover:shadow-md block">
           <div class="text-3xl">📚</div>
-          <h2 class="font-bold text-lg text-emerald-800 mt-2">Digital Library</h2>
-          <p class="text-sm text-gray-600 mt-1">Upload or remove PDFs for all classes.</p>
+          <h2 class="font-bold text-lg text-emerald-800 mt-2" data-i18n="dash.library">Digital Library</h2>
+          <p class="text-sm text-gray-600 mt-1" data-i18n="dash.library_desc">Upload or remove PDFs for all classes.</p>
         </a>
         <a href="{{ url_for('dashboards.analytics') }}" class="bg-purple-50 border border-purple-200 p-5 rounded-xl hover:shadow-md block">
           <div class="text-3xl">📊</div>
-          <h2 class="font-bold text-lg text-purple-800 mt-2">Class Analytics</h2>
-          <p class="text-sm text-gray-600 mt-1">Scores, doubts and top students.</p>
+          <h2 class="font-bold text-lg text-purple-800 mt-2" data-i18n="dash.analytics">Class Analytics</h2>
+          <p class="text-sm text-gray-600 mt-1" data-i18n="dash.analytics_desc">Scores, doubts and top students.</p>
         </a>
-        <div class="bg-gray-50 border border-dashed border-gray-300 p-5 rounded-xl opacity-75">
+        <a href="{{ url_for('overview.school') }}" class="bg-amber-50 border border-amber-200 p-5 rounded-xl hover:shadow-md block">
           <div class="text-3xl">🛡️</div>
-          <h2 class="font-bold text-lg text-gray-600 mt-2">School Overview <span class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Coming soon</span></h2>
-          <p class="text-sm text-gray-500 mt-1">Whole-school charts and content oversight.</p>
-        </div>
+          <h2 class="font-bold text-lg text-amber-800 mt-2" data-i18n="dash.school_overview">School Overview</h2>
+          <p class="text-sm text-gray-600 mt-1" data-i18n="dash.school_overview_desc">Whole-school charts and content oversight.</p>
+        </a>
+        <a href="{{ url_for('oversight.content') }}" class="sm:col-span-2 bg-rose-50 border border-rose-200 p-5 rounded-xl hover:shadow-md block">
+          <div class="text-3xl">🗂️</div>
+          <h2 class="font-bold text-lg text-rose-800 mt-2">Content Oversight</h2>
+          <p class="text-sm text-gray-600 mt-1">Inspect all uploaded library PDFs, uploader details, and recent student doubts.</p>
+        </a>
       </div>
     </div>
 
   {% else %}
     <div class="bg-white rounded-xl shadow p-6 mt-6">
-      <h1 class="text-xl font-bold text-red-600">{{ title or "Access Denied" }}</h1>
-      <p class="text-gray-600 mt-2">You do not have permission to view this page.</p>
+      <h1 class="text-xl font-bold text-red-600" {% if not title %}data-i18n="dash.access_denied"{% endif %}>{{ title or "Access Denied" }}</h1>
+      <p class="text-gray-600 mt-2" data-i18n="dash.no_permission">You do not have permission to view this page.</p>
     </div>
   {% endif %}
 
