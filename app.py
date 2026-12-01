@@ -5,7 +5,7 @@ from flask_wtf.csrf import CSRFError
 from sqlalchemy import event
 from dotenv import load_dotenv
 
-load_dotenv(dotenv_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
+load_dotenv(dotenv_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"), override=True)
 
 from config import Config
 from extensions import csrf
@@ -17,12 +17,16 @@ def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
     print(
-        "Gemini API key configured: "
-        + ("yes" if bool((app.config.get("GEMINI_API_KEY") or "").strip()) else "no"),
+        "Groq API key configured: "
+        + ("yes" if bool((app.config.get("GROQ_API_KEY") or "").strip()) else "no"),
         flush=True
     )
     print(
-        "Gemini model configured: " + str(app.config.get("GEMINI_MODEL") or "<unset>"),
+        "Groq model configured: " + str(app.config.get("GROQ_MODEL") or "<unset>"),
+        flush=True
+    )
+    print(
+        "AI Demo Mode: " + str(app.config.get("AI_DEMO_MODE")),
         flush=True
     )
 
@@ -30,7 +34,6 @@ def create_app():
     csrf.init_app(app)
     app.before_request(load_user)
 
-    # SQLite WAL mode
     with app.app_context():
         @event.listens_for(db.engine, "connect")
         def set_sqlite_pragma(dbapi_conn, _):
@@ -38,12 +41,10 @@ def create_app():
             cur.execute("PRAGMA journal_mode=WAL;")
             cur.close()
 
-    # Blueprints (members: the Leader registers yours here)
     from blueprints import auth, admin, library, ai, student, dashboards, overview, oversight
     for module in (auth, admin, library, ai, student, dashboards, overview, oversight):
         app.register_blueprint(module.bp)
 
-    # Seed admin account
     with app.app_context():
         db.create_all()
         if not User.query.filter_by(role="admin").first():
@@ -53,7 +54,6 @@ def create_app():
             db.session.commit()
             print("Admin account created.")
 
-    # Error pages
     @app.errorhandler(403)
     def forbidden(_):
         return render_template("error.html", title="Access Denied",

@@ -13,11 +13,25 @@ bp = Blueprint("student", __name__)
 SUBJECTS = ["Science", "Mathematics", "Social Science", "English"]
 
 
-def _demo_quiz(chapter):
-    return [{"question": f"Demo question {i} about {chapter}?",
+def _demo_quiz(chapter, language):
+    """Sample questions, marked demo=True so they never touch scores, stars or analytics."""
+    if language == "kn":
+        return [{"question": f"ಮಾದರಿ ಪ್ರಶ್ನೆ {i}: '{chapter}' ಬಗ್ಗೆ ಸರಿಯಾದ ಉತ್ತರ ಯಾವುದು?",
+                 "options": ["ಆಯ್ಕೆ ಎ", "ಆಯ್ಕೆ ಬಿ", "ಆಯ್ಕೆ ಸಿ", "ಆಯ್ಕೆ ಡಿ"],
+                 "answer_index": i % 4,
+                 "explanation": "ಇದು ಮಾದರಿ ವಿವರಣೆ (ಡೆಮೋ ಮೋಡ್).",
+                 "demo": True} for i in range(1, 6)]
+    return [{"question": f"Sample question {i} about {chapter}?",
              "options": ["Option A", "Option B", "Option C", "Option D"],
              "answer_index": i % 4,
-             "explanation": "Sample explanation (demo mode)."} for i in range(1, 6)]
+             "explanation": "Sample explanation (demo mode).",
+             "demo": True} for i in range(1, 6)]
+
+
+def _demo_notice(language):
+    return ("ಡೆಮೋ ಮೋಡ್: ಇವು ಮಾದರಿ ಪ್ರಶ್ನೆಗಳು, ಲೈವ್ AI ಅಲ್ಲ. ಅಂಕಗಳನ್ನು ಉಳಿಸಲಾಗುವುದಿಲ್ಲ."
+            if language == "kn"
+            else "DEMO MODE: sample questions, not live AI. Scores are not saved.")
 
 
 @bp.route("/student/quiz", methods=["GET", "POST"])
@@ -35,20 +49,19 @@ def quiz():
             flash("Too many AI requests. Please try again later.", "error")
             return redirect(url_for("student.quiz"))
 
-        if current_app.config.get("AI_DEMO_MODE", True):
-            questions = _demo_quiz(chapter)
-            flash("DEMO MODE: these are sample questions, not live AI.", "warning")
-        else:
+        questions = None
+        if not current_app.config.get("AI_DEMO_MODE", False):
             try:
                 questions = generate_quiz(g.user.class_name, subject, chapter, language)
             except AIError as exc:
                 current_app.logger.warning("Quiz generation failed: %s", exc)
-                flash("The AI service is busy, so the quiz could not be made. Please try again.", "error")
-                return redirect(url_for("student.quiz"))
             except Exception:
                 current_app.logger.exception("Quiz generation error")
-                flash("The quiz could not be generated. Please try again.", "error")
-                return redirect(url_for("student.quiz"))
+            if questions is None:
+                flash("The AI service is busy, so sample questions are shown instead.", "warning")
+        if questions is None:
+            questions = _demo_quiz(chapter, language)
+            flash(_demo_notice(language), "warning")
 
         save_quiz(g.user.id, subject, chapter, questions)
         display = [{"question": q["question"], "options": q["options"]} for q in questions]
@@ -67,6 +80,7 @@ def submit_quiz():
         return redirect(url_for("student.quiz"))
 
     questions = quiz_data["questions"]
+    is_demo = bool(questions and questions[0].get("demo"))
     score = 0
     for i, q in enumerate(questions):
         try:
@@ -74,6 +88,11 @@ def submit_quiz():
                 score += 1
         except (ValueError, TypeError):
             pass
+
+    if is_demo:
+        flash("Demo quiz: your score and stars were not saved.", "warning")
+        return render_template("quiz_result.html", score=score,
+                               total=len(questions), stars_earned=0)
 
     db.session.add(QuizResult(student_id=g.user.id, subject=quiz_data["subject"],
                               chapter=quiz_data["chapter"], score=score,

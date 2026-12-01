@@ -1,3 +1,56 @@
 if (typeof window.registerTranslations === "function") {
-  window.registerTranslations({ en: {}, kn: {} });
+  window.registerTranslations({
+    en: {
+      "doubt.title": "💡 Ask a Doubt",
+      "doubt.subtitle": "Have a question? Ask your AI study assistant!",
+      "doubt.hello": "Hello",
+      "doubt.welcome_sub": "Ask questions about your school subjects.",
+      "doubt.you": "You",
+      "doubt.assistant": "AI Study Assistant",
+      "doubt.listen": "🔊 Listen",
+      "doubt.empty_title": "Your conversation will appear here.",
+      "doubt.empty_sub": "Type your first question below!",
+      "doubt.subject_label": "Subject",
+      "doubt.subject_general": "General question",
+      "doubt.subject_science": "Science",
+      "doubt.subject_math": "Mathematics",
+      "doubt.subject_social": "Social Science",
+      "doubt.subject_english": "English",
+      "doubt.question_label": "Your question",
+      "doubt.question_placeholder": "Type your doubt here...",
+      "doubt.speak_btn": "🎤 Speak your question",
+      "doubt.language_label": "Language",
+      "doubt.ask_btn": "Ask AI 💡",
+      "doubt.quick_kannada": "In Kannada",
+      "doubt.quick_example": "Another example",
+      "doubt.quick_got_it": "I got it! 🎉",
+      "doubt.clear_btn": "Clear conversation"
+    },
+    kn: {
+      "doubt.title": "💡 ಸಂದೇಹ ಕೇಳಿ",
+      "doubt.subtitle": "ಪ್ರಶ್ನೆ ಇದೆಯೇ? ನಿಮ್ಮ AI ಅಧ್ಯಯನ ಸಹಾಯಕರನ್ನು ಕೇಳಿ!",
+      "doubt.hello": "ನಮಸ್ಕಾರ",
+      "doubt.welcome_sub": "ನಿಮ್ಮ ಶಾಲಾ ವಿಷಯಗಳ ಬಗ್ಗೆ ಪ್ರಶ್ನೆಗಳನ್ನು ಕೇಳಿ.",
+      "doubt.you": "ನೀವು",
+      "doubt.assistant": "AI ಅಧ್ಯಯನ ಸಹಾಯಕ",
+      "doubt.listen": "🔊 ಕೇಳಿ",
+      "doubt.empty_title": "ನಿಮ್ಮ ಸಂಭಾಷಣೆ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.",
+      "doubt.empty_sub": "ನಿಮ್ಮ ಮೊದಲ ಪ್ರಶ್ನೆಯನ್ನು ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ!",
+      "doubt.subject_label": "ವಿಷಯ",
+      "doubt.subject_general": "ಸಾಮಾನ್ಯ ಪ್ರಶ್ನೆ",
+      "doubt.subject_science": "ವಿಜ್ಞಾನ",
+      "doubt.subject_math": "ಗಣಿತ",
+      "doubt.subject_social": "ಸಮಾಜ ವಿಜ್ಞಾನ",
+      "doubt.subject_english": "ಇಂಗ್ಲಿಷ್",
+      "doubt.question_label": "ನಿಮ್ಮ ಪ್ರಶ್ನೆ",
+      "doubt.question_placeholder": "ನಿಮ್ಮ ಸಂದೇಹವನ್ನು ಇಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ...",
+      "doubt.speak_btn": "🎤 ನಿಮ್ಮ ಪ್ರಶ್ನೆಯನ್ನು ಮಾತನಾಡಿ",
+      "doubt.language_label": "ಭಾಷೆ",
+      "doubt.ask_btn": "AI ಕೇಳಿ 💡",
+      "doubt.quick_kannada": "ಕನ್ನಡದಲ್ಲಿ ವಿವರಿಸಿ",
+      "doubt.quick_example": "ಇನ್ನೊಂದು ಉದಾಹರಣೆ",
+      "doubt.quick_got_it": "ಅರ್ಥವಾಯಿತು! 🎉",
+      "doubt.clear_btn": "ಸಂಭಾಷಣೆ ಅಳಿಸಿ"
+    }
+  });
 }

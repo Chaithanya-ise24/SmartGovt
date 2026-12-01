@@ -10,11 +10,9 @@ from email.utils import parsedate_to_datetime
 from flask import current_app
 
 try:
-    from google import genai
-    from google.genai import types
+    from openai import OpenAI
 except ImportError:
-    genai = None
-    types = None
+    OpenAI = None
 
 
 logger = logging.getLogger(__name__)
@@ -66,12 +64,12 @@ DEMO_TOPIC_RESPONSES = (
 DEMO_UNMATCHED_RESPONSE = (
     "DEMO MODE\n"
     "Demo mode: This question is not included in the sample answers. "
-    "Enable live Gemini AI for a generated answer."
+    "Enable live AI for a generated answer."
 )
 DEMO_UNMATCHED_RESPONSE_KN = (
     DEMO_UNMATCHED_RESPONSE
     + "\nಡೆಮೋ ಮೋಡ್: ಈ ಪ್ರಶ್ನೆ ಮಾದರಿ ಉತ್ತರಗಳಲ್ಲಿ ಸೇರಿಲ್ಲ. "
-    "ಉತ್ಪಾದಿತ ಉತ್ತರಕ್ಕಾಗಿ ಲೈವ್ Gemini AI ಅನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ."
+    "ಉತ್ಪಾದಿತ ಉತ್ತರಕ್ಕಾಗಿ ಲೈವ್ AI ಅನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ."
 )
 
 DEMO_QUIZ_EN = [
@@ -145,8 +143,14 @@ class AIError(Exception):
     """Safe, user-facing-independent exception for AI service failures."""
 
 
+def _strip_thinking(text):
+    """Remove Qwen <think>...</think> reasoning blocks if present."""
+    return re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
+
+
 def _clean_plain_text(text):
-    """Strip Markdown symbols (**bold**, *italic*, # headings, bullet *) for plain-text chat UI."""
+    """Strip reasoning tags and Markdown symbols (**bold**, *italic*, # headings, bullet *) for plain-text chat UI."""
+    text = _strip_thinking(text)
     text = re.sub(r"\*\*(.*?)\*\*", r"\1", text)
     text = re.sub(r"\*(.*?)\*", r"\1", text)
     text = re.sub(r"(?m)^\s*#{1,6}\s*", "", text)
@@ -154,8 +158,20 @@ def _clean_plain_text(text):
     return text.strip()
 
 
+def _devanagari_to_kannada(text):
+    """Automatically convert any stray Devanagari Unicode chars (U+0900-U+097F) to Kannada (U+0C80-U+0CFF)."""
+    out = []
+    for ch in text:
+        code = ord(ch)
+        if 0x0900 <= code <= 0x097F:
+            out.append(chr(code + 0x0380))
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
 def _http_status(exc):
-    status = getattr(exc, "code", None)
+    status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
     if isinstance(status, int) and not isinstance(status, bool):
         return status
 
@@ -167,14 +183,9 @@ def _http_status(exc):
 
 
 def _provider_error_code(exc):
-    response_json = getattr(exc, "response_json", None)
-    error_details = response_json.get("error", {}) if isinstance(response_json, dict) else {}
-    if not isinstance(error_details, dict):
-        error_details = {}
-
-    error_code = error_details.get("status") or getattr(exc, "status", None)
-    if isinstance(error_code, str) and re.fullmatch(r"[A-Z][A-Z0-9_]{0,79}", error_code):
-        return error_code
+    code = getattr(exc, "code", None)
+    if isinstance(code, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", code):
+        return code
     return "unavailable"
 
 
@@ -186,9 +197,9 @@ def _safe_model_name(model_name):
 
 def _fallback_model_name(primary_model):
     try:
-        fallback_model = current_app.config.get("GEMINI_FALLBACK_MODEL", "")
+        fallback_model = current_app.config.get("GROQ_FALLBACK_MODEL", "")
     except RuntimeError:
-        fallback_model = os.getenv("GEMINI_FALLBACK_MODEL", "")
+        fallback_model = os.getenv("GROQ_FALLBACK_MODEL", "")
 
     if not isinstance(fallback_model, str):
         return None
@@ -200,14 +211,14 @@ def _fallback_model_name(primary_model):
     return fallback_model
 
 
-def _log_gemini_error(operation, model_name, exc, duration_ms=None, attempts=None, level=logging.ERROR):
+def _log_ai_error(operation, model_name, exc, duration_ms=None, attempts=None, level=logging.ERROR):
     http_status = _http_status(exc)
     if http_status is None:
         http_status = "unavailable"
 
     logger.log(
         level,
-        "Gemini request failed operation=%s model=%s exception_class=%s "
+        "AI request failed operation=%s model=%s exception_class=%s "
         "http_status=%s error_code=%s duration_ms=%s attempts=%s",
         operation,
         _safe_model_name(model_name),
@@ -244,7 +255,7 @@ def _retry_after_seconds(exc):
     return max(0.0, (retry_at - datetime.now(timezone.utc)).total_seconds())
 
 
-def _run_gemini_request(operation, model_name, request):
+def _run_ai_request(operation, model_name, request):
     started_at = time.monotonic()
     total_attempts = 0
     fallback_model = _fallback_model_name(model_name)
@@ -273,7 +284,7 @@ def _run_gemini_request(operation, model_name, request):
                     backoff = RETRY_BACKOFF_SECONDS * (2 ** (attempt - 1))
                     retry_after = _retry_after_seconds(exc)
                     delay = max(backoff, retry_after or 0)
-                    _log_gemini_error(
+                    _log_ai_error(
                         operation,
                         active_model,
                         exc,
@@ -285,7 +296,7 @@ def _run_gemini_request(operation, model_name, request):
                     continue
 
                 if can_fallback:
-                    _log_gemini_error(
+                    _log_ai_error(
                         operation,
                         active_model,
                         exc,
@@ -295,17 +306,17 @@ def _run_gemini_request(operation, model_name, request):
                     )
                     break
 
-                _log_gemini_error(
+                _log_ai_error(
                     operation,
                     active_model,
                     exc,
                     duration_ms=int((time.monotonic() - started_at) * 1000),
                     attempts=total_attempts
                 )
-                raise AIError("Gemini is temporarily unavailable.") from exc
+                raise AIError("AI service is temporarily unavailable.") from exc
 
             logger.info(
-                "Gemini request completed operation=%s model=%s duration_ms=%d "
+                "AI request completed operation=%s model=%s duration_ms=%d "
                 "attempts=%d fallback_used=%s",
                 operation,
                 _safe_model_name(active_model),
@@ -315,7 +326,7 @@ def _run_gemini_request(operation, model_name, request):
             )
             return response
 
-    raise AIError("Gemini is temporarily unavailable.")
+    raise AIError("AI service is temporarily unavailable.")
 
 
 def _is_demo_mode():
@@ -350,57 +361,54 @@ def _language_name(language):
 
 def _api_settings():
     api_key = None
-    model_name = "gemini-2.5-flash"
+    base_url = "https://api.groq.com/openai/v1"
+    model_name = "qwen/qwen3.8-27b"
     try:
-        api_key = current_app.config.get("GEMINI_API_KEY")
-        model_name = current_app.config.get("GEMINI_MODEL", model_name)
+        api_key = current_app.config.get("GROQ_API_KEY")
+        base_url = current_app.config.get("GROQ_BASE_URL", base_url)
+        model_name = current_app.config.get("GROQ_MODEL", model_name)
     except RuntimeError:
-        api_key = os.getenv("GEMINI_API_KEY")
-        model_name = os.getenv("GEMINI_MODEL", model_name)
+        api_key = os.getenv("GROQ_API_KEY")
+        base_url = os.getenv("GROQ_BASE_URL", base_url)
+        model_name = os.getenv("GROQ_MODEL", model_name)
 
     if not isinstance(api_key, str) or not api_key.strip():
-        raise AIError("Gemini API key is not configured.")
-    if genai is None or types is None:
-        raise AIError("The Gemini SDK is not installed.")
-    return api_key.strip(), model_name
+        raise AIError("GROQ API key is not configured.")
+    if OpenAI is None:
+        raise AIError("The OpenAI SDK is not installed. Run: pip install openai")
+    return api_key.strip(), base_url, model_name
 
 
 def _client(timeout=REQUEST_TIMEOUT_SECONDS):
-    api_key, model_name = _api_settings()
+    api_key, base_url, model_name = _api_settings()
     started_at = time.monotonic()
     try:
-        client = genai.Client(
+        client = OpenAI(
             api_key=api_key,
-            vertexai=api_key.startswith("AQ."),
-            http_options=types.HttpOptions(timeout=int(timeout * 1000)),
+            base_url=base_url,
+            timeout=timeout,
+            max_retries=0,
         )
         return client, model_name
     except Exception as exc:
-        _log_gemini_error("client_init", model_name, exc,
-                          duration_ms=int((time.monotonic() - started_at) * 1000),
-                          attempts=1)
-        raise AIError("Gemini is temporarily unavailable.") from exc
+        _log_ai_error("client_init", model_name, exc,
+                      duration_ms=int((time.monotonic() - started_at) * 1000),
+                      attempts=1)
+        raise AIError("AI service is temporarily unavailable.") from exc
 
 
 def _extract_text(response):
-    text = getattr(response, "text", None)
-    if text:
-        return text.strip()
-
-    candidates = getattr(response, "candidates", None) or []
-    for candidate in candidates:
-        content = getattr(candidate, "content", None)
-        parts = getattr(content, "parts", None) if content else None
-        if parts:
-            for part in parts:
-                value = getattr(part, "text", None)
-                if value:
-                    return value.strip()
-    raise AIError("Gemini returned an empty response.")
+    choices = getattr(response, "choices", None) or []
+    if choices:
+        message = getattr(choices[0], "message", None)
+        content = getattr(message, "content", None)
+        if isinstance(content, str) and content.strip():
+            return content.strip()
+    raise AIError("AI returned an empty response.")
 
 
 def _parse_json(text):
-    text = text.strip()
+    text = _strip_thinking(text)
     if text.startswith("```"):
         match = re.search(r"```(?:json)?\s*(.*?)\s*```", text, re.DOTALL | re.IGNORECASE)
         if match:
@@ -408,17 +416,30 @@ def _parse_json(text):
     try:
         return json.loads(text)
     except (json.JSONDecodeError, TypeError) as exc:
-        raise AIError("Gemini returned malformed structured data.") from exc
+        raise AIError("AI returned malformed structured data.") from exc
 
 
 def _generate(client, model_name, prompt, operation, json_mode=False):
-    config = (types.GenerateContentConfig(response_mime_type="application/json")
-              if json_mode else None)
-    response = _run_gemini_request(
-        operation, model_name,
-        lambda selected_model: client.models.generate_content(
-            model=selected_model, contents=prompt, config=config))
+    kwargs = {}
+    if json_mode:
+        kwargs["response_format"] = {"type": "json_object"}
+    response = _run_ai_request(
+        operation,
+        model_name,
+        lambda selected_model: client.chat.completions.create(
+            model=selected_model,
+            messages=[{"role": "user", "content": prompt}],
+            **kwargs
+        )
+    )
     return _extract_text(response)
+
+
+def _language_rule(language):
+    if language == "kn":
+        return ("IMPORTANT: Write the ENTIRE response in Kannada script (ಕನ್ನಡ). "
+                "Do not write English sentences. Keep only unavoidable technical terms in English letters.")
+    return "IMPORTANT: Write the entire response in simple English."
 
 
 def chat_reply(history, message, language="en", subject=None, context=None):
@@ -426,22 +447,18 @@ def chat_reply(history, message, language="en", subject=None, context=None):
     language_name = _language_name(language)
     history = history[-20:] if isinstance(history, (list, tuple)) else []
 
-    gemini_history = []
+    messages = []
     for item in history:
         if not isinstance(item, dict):
             continue
         raw_role = item.get("role")
-        role = "model" if raw_role in ("assistant", "model") else "user"
+        role = "assistant" if raw_role in ("assistant", "model") else "user"
         text = item.get("text") or item.get("content")
         if text:
-            gemini_history.append(
-                types.Content(
-                    role=role,
-                    parts=[types.Part.from_text(text=str(text))]
-                )
-            )
+            messages.append({"role": role, "content": str(text)})
 
     prompt = (
+        _language_rule(language) + "\n" +
         f"Reply in {language_name}. You are explaining a school topic to a 12-year-old middle school student (Class 5 to 7) in Karnataka, India. "
         f"Subject: {subject or 'General'}. {context or ''}\n"
         "Rules:\n"
@@ -451,70 +468,28 @@ def chat_reply(history, message, language="en", subject=None, context=None):
         "4. Do NOT use Markdown symbols like **, *, or #—use plain text only.\n\n"
         f"Student question: {message}"
     )
+    messages.append({"role": "user", "content": prompt})
 
     try:
-        response = _run_gemini_request(
+        response = _run_ai_request(
             "chat",
             model_name,
-            lambda selected_model: client.chats.create(
+            lambda selected_model: client.chat.completions.create(
                 model=selected_model,
-                history=gemini_history
-            ).send_message(message=prompt)
+                messages=messages
+            )
         )
         answer = _clean_plain_text(_extract_text(response))
     finally:
         client.close()
 
     if not answer:
-        raise AIError("Gemini returned an empty response.")
-    return answer
+        raise AIError("AI returned an empty response.")
+    return _devanagari_to_kannada(answer) if language == "kn" else answer
 
 
 def explain_image(image_bytes, mime_type, language="en"):
-    client, model_name = _client(timeout=IMAGE_REQUEST_TIMEOUT_SECONDS)
-    language_name = _language_name(language)
-    prompt = (
-        f"Explain this school study image to a 12-year-old middle school student (Class 5 to 7) in {language_name} using very simple words. "
-        "Return a JSON object with exactly these keys: summary, definitions, analogy. "
-        "summary must be an array of 3 short, easy-to-read sentences (no jargon). "
-        "definitions must be an array of key words explained like you are talking to a kid. "
-        "analogy must be 1 fun everyday comparison (like toys, sports, or cooking). "
-        "Do not use ** or # formatting."
-    )
-    try:
-        response = _run_gemini_request(
-            "image_explanation",
-            model_name,
-            lambda selected_model: client.models.generate_content(
-                model=selected_model,
-                contents=[
-                    types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
-                    prompt
-                ]
-            )
-        )
-        result = _parse_json(_extract_text(response))
-    except AIError:
-        raise
-    finally:
-        client.close()
-
-    if not isinstance(result, dict):
-        raise AIError("Gemini returned invalid image explanation data.")
-    summary = result.get("summary")
-    definitions = result.get("definitions")
-    analogy = result.get("analogy")
-    if not isinstance(summary, list) or not all(isinstance(x, str) for x in summary):
-        raise AIError("Gemini returned invalid image summary data.")
-    if not isinstance(definitions, list) or not all(isinstance(x, str) for x in definitions):
-        raise AIError("Gemini returned invalid image definitions.")
-    if not isinstance(analogy, str):
-        raise AIError("Gemini returned invalid image analogy.")
-    return {
-        "summary": [_clean_plain_text(x) for x in summary],
-        "definitions": [_clean_plain_text(x) for x in definitions],
-        "analogy": _clean_plain_text(analogy),
-    }
+    raise AIError("Image explanation is not supported on Groq yet. Please enable demo mode for Snap.")
 
 
 def generate_quiz(class_name, subject, chapter, language="en", context=None):
@@ -524,10 +499,12 @@ def generate_quiz(class_name, subject, chapter, language="en", context=None):
     client, model_name = _client()
     language_name = _language_name(language)
     prompt = (
+        _language_rule(language) + "\n" +
         f"Create exactly 5 simple multiple-choice questions for a Class {class_name} middle school student (age 11-13) in {language_name}. "
         f"Subject: {subject}. Chapter: {chapter}. {context or ''}\n"
         "Use clear, simple language suitable for middle school kids. "
-        "Return only valid JSON as an array. Each item must contain exactly: "
+        'Return only valid JSON as an object with a single key "questions" containing an array of 5 items. '
+        "Each item must contain exactly: "
         'question (string), options (array of exactly 4 strings), answer_index '
         "(integer from 0 to 3), and explanation (1 short, easy-to-understand sentence)."
     )
@@ -535,31 +512,39 @@ def generate_quiz(class_name, subject, chapter, language="en", context=None):
         text = _generate(client, model_name, prompt, "quiz", json_mode=True)
     finally:
         client.close()
-    result = _parse_json(text)
+    parsed = _parse_json(text)
+    result = parsed.get("questions") if isinstance(parsed, dict) else parsed
     if not isinstance(result, list) or len(result) != 5:
-        raise AIError("Gemini did not return exactly 5 quiz questions.")
+        raise AIError("AI did not return exactly 5 quiz questions.")
 
     quiz = []
     for item in result:
         if not isinstance(item, dict):
-            raise AIError("Gemini returned invalid quiz data.")
+            raise AIError("AI returned invalid quiz data.")
         question = item.get("question")
         options = item.get("options")
         answer_index = item.get("answer_index")
         explanation = item.get("explanation")
         if not isinstance(question, str) or not question.strip():
-            raise AIError("Gemini returned an invalid quiz question.")
+            raise AIError("AI returned an invalid quiz question.")
         if not isinstance(options, list) or len(options) != 4 or not all(isinstance(x, str) and x.strip() for x in options):
-            raise AIError("Gemini returned invalid quiz options.")
+            raise AIError("AI returned invalid quiz options.")
         if not isinstance(answer_index, int) or isinstance(answer_index, bool) or not 0 <= answer_index <= 3:
-            raise AIError("Gemini returned an invalid quiz answer index.")
+            raise AIError("AI returned an invalid quiz answer index.")
         if not isinstance(explanation, str):
-            raise AIError("Gemini returned an invalid quiz explanation.")
+            raise AIError("AI returned an invalid quiz explanation.")
+        q_clean = _clean_plain_text(question)
+        opts_clean = [_clean_plain_text(option) for option in options]
+        exp_clean = _clean_plain_text(explanation)
+        if language == "kn":
+            q_clean = _devanagari_to_kannada(q_clean)
+            opts_clean = [_devanagari_to_kannada(o) for o in opts_clean]
+            exp_clean = _devanagari_to_kannada(exp_clean)
         quiz.append({
-            "question": _clean_plain_text(question),
-            "options": [_clean_plain_text(option) for option in options],
+            "question": q_clean,
+            "options": opts_clean,
             "answer_index": answer_index,
-            "explanation": _clean_plain_text(explanation),
+            "explanation": exp_clean,
         })
     return quiz
 
@@ -568,6 +553,7 @@ def generate_summary(class_name, subject, chapter, language="en", context=None):
     client, model_name = _client()
     language_name = _language_name(language)
     prompt = (
+        _language_rule(language) + "\n" +
         f"Write a short, easy-to-read revision summary for a Class {class_name} middle school student (age 11-13) in {language_name}. "
         f"Subject: {subject}. Chapter: {chapter}. {context or ''}\n"
         "Use simple everyday words, 4 to 6 short bullet points with '-', and 1 relatable real-life example. "
@@ -578,8 +564,8 @@ def generate_summary(class_name, subject, chapter, language="en", context=None):
     finally:
         client.close()
     if not summary:
-        raise AIError("Gemini returned an empty summary.")
-    return summary
+        raise AIError("AI returned an empty summary.")
+    return _devanagari_to_kannada(summary) if language == "kn" else summary
 
 
 def generate_worksheet(class_name, subject, chapter, n_questions, language="en", context=None):
@@ -588,6 +574,7 @@ def generate_worksheet(class_name, subject, chapter, n_questions, language="en",
         raise AIError("Question count must be a positive integer.")
     client, model_name = _client()
     prompt = (
+        _language_rule(language) + "\n" +
         f"Create a simple practice worksheet for a Class {class_name} middle school student (age 11-13) in {language_name}. "
         f"Subject: {subject}. Chapter: {chapter}. {context or ''}\n"
         f"Generate exactly {n_questions} short, clear questions using simple words. "
@@ -601,13 +588,71 @@ def generate_worksheet(class_name, subject, chapter, n_questions, language="en",
         client.close()
     result = _parse_json(text)
     if not isinstance(result, dict):
-        raise AIError("Gemini returned invalid worksheet data.")
+        raise AIError("AI returned invalid worksheet data.")
     if not isinstance(result.get("title"), str) or not isinstance(result.get("instructions"), str):
-        raise AIError("Gemini returned invalid worksheet metadata.")
+        raise AIError("AI returned invalid worksheet metadata.")
     questions = result.get("questions")
     answer_key = result.get("answer_key")
     if not isinstance(questions, list) or len(questions) != n_questions:
-        raise AIError("Gemini did not create the requested worksheet questions.")
+        raise AIError("AI did not create the requested worksheet questions.")
     if not isinstance(answer_key, list) or len(answer_key) != n_questions:
-        raise AIError("Gemini returned an invalid worksheet answer key.")
+        raise AIError("AI returned an invalid worksheet answer key.")
     return result
+
+
+def translate_texts(texts, target_lang="kn"):
+    """Automatically batch-translate UI strings into pure, natural Kannada using Groq."""
+    if target_lang != "kn" or not texts:
+        return list(texts)
+    if _is_demo_mode():
+        return list(texts)
+
+    client, model_name = _client()
+
+    def _call_batch(batch, extra_warning=""):
+        prompt = (
+            "Translate each English UI label in the input JSON array into pure, natural Kannada script (ಕನ್ನಡ) "
+            "used in Karnataka government school portals.\n"
+            "Strict Rules:\n"
+            "1. Use ONLY Kannada Unicode script (ಕನ್ನಡ) and standard punctuation/numbers/emojis.\n"
+            "2. NEVER output Hindi or Devanagari characters (अ-ह) inside any word.\n"
+            "3. Use natural Kannada phrasing rather than literal word-for-word translations.\n"
+            "4. Keep proper names like SmartGov, GHPS Varthur, and Snap & Learn intact.\n"
+            '5. Return ONLY a valid JSON object with a single key "translations" containing an array of strings '
+            "in the EXACT same order and length as the input array.\n"
+            f"{extra_warning}\n"
+            f"Input JSON array: {json.dumps(batch, ensure_ascii=False)}"
+        )
+        raw = _generate(client, model_name, prompt, "translate", json_mode=True)
+        parsed = _parse_json(raw)
+        items = parsed.get("translations") if isinstance(parsed, dict) else parsed
+        if not isinstance(items, list) or len(items) != len(batch):
+            raise AIError("AI returned mismatched translation count.")
+        return [_clean_plain_text(str(x)) if isinstance(x, str) else "" for x in items]
+
+    try:
+        items = _call_batch(texts)
+        results = []
+        retry_indices = []
+        retry_texts = []
+
+        for idx, (translated, orig) in enumerate(zip(items, texts)):
+            if not translated or re.search(r"[\u0900-\u097F]", translated):
+                retry_indices.append(idx)
+                retry_texts.append(orig)
+                results.append(translated or orig)
+            else:
+                results.append(translated)
+
+        if retry_texts:
+            retried = _call_batch(
+                retry_texts,
+                extra_warning="CRITICAL: Previous output leaked Hindi/Devanagari characters. Output 100% Kannada script (ಕನ್ನಡ) only."
+            )
+            for idx, fixed in zip(retry_indices, retried):
+                if fixed:
+                    results[idx] = fixed
+
+        return [_devanagari_to_kannada(r) for r in results]
+    finally:
+        client.close()

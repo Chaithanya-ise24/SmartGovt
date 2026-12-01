@@ -41,7 +41,12 @@
       {% endif %}
     </div>
     <div class="flex gap-3 items-center">
-      <button id="lang-toggle" type="button" data-i18n-title="nav.lang_title" title="Switch between English and Kannada" class="bg-white/20 hover:bg-white/30 text-white px-2.5 py-1 rounded text-sm font-medium cursor-pointer transition">ಕನ್ನಡ / EN</button>
+      <button id="lang-switch" type="button" role="switch" aria-checked="false" aria-label="Language"
+              class="relative w-24 h-9 rounded-full bg-white/25 ring-1 ring-white/40 focus:outline-none shrink-0">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-white">EN</span>
+        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-white">ಕನ್ನಡ</span>
+        <span id="lang-knob" class="absolute top-1 h-7 w-11 rounded-full bg-white text-sky-700 text-xs font-bold flex items-center justify-center shadow transition-all duration-200" style="left:4px">EN</span>
+      </button>
       {% if g.user %}
         <span>{{ g.user.name }} ({{ g.user.role }}) · <a class="underline" href="{{ url_for('auth.logout') }}" data-i18n="nav.logout">Logout</a></span>
       {% endif %}
@@ -60,20 +65,6 @@
   </main>
 
   <script>
-    // Language toggle button handler
-    (function () {
-      var toggleBtn = document.getElementById('lang-toggle');
-      if (toggleBtn) {
-        toggleBtn.addEventListener('click', function () {
-          var current = typeof window.getLanguage === 'function' ? window.getLanguage() : 'en';
-          var next = current === 'kn' ? 'en' : 'kn';
-          if (typeof window.applyLanguage === 'function') {
-            window.applyLanguage(next);
-          }
-        });
-      }
-    })();
-
     // Puts an eye icon inside the right edge of every password box
     document.querySelectorAll('input[type="password"]').forEach(function (input) {
       var wrap = document.createElement('div');
@@ -169,6 +160,39 @@
       });
 
       window.addEventListener('pageshow', restoreButtons);
+    })();
+  </script>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('lang-switch');
+      var knob = document.getElementById('lang-knob');
+      if (!btn || !knob) return;
+
+      function current() {
+        var s = '';
+        try { s = localStorage.getItem('lang') || ''; } catch (e) {}
+        s = (s || document.documentElement.lang || 'en').toLowerCase();
+        return s.indexOf('kn') === 0 ? 'kn' : 'en';
+      }
+      function paint(lang) {
+        knob.style.left = lang === 'kn' ? '48px' : '4px';
+        knob.textContent = lang === 'kn' ? 'ಕನ್ನಡ' : 'EN';
+        btn.setAttribute('aria-checked', lang === 'kn' ? 'true' : 'false');
+        // Make quiz / doubt / snap language dropdowns follow the site language
+        document.querySelectorAll('select[name="language"]').forEach(function (sel) {
+          sel.value = lang;
+        });
+      }
+      btn.addEventListener('click', function () {
+        var next = current() === 'kn' ? 'en' : 'kn';
+        try { localStorage.setItem('lang', next); } catch (e) {}
+        document.cookie = 'lang=' + next + ';path=/;max-age=31536000';
+        document.documentElement.lang = next;
+        if (typeof applyLanguage === 'function') applyLanguage(next);
+        paint(next);
+      });
+      paint(current());
     })();
   </script>
 </body>
