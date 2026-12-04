@@ -14,7 +14,7 @@ SCHOOL_CLASSES = ("5", "6", "7")
 @bp.route("/admin/overview", endpoint="school")
 @admin_required
 def school_overview():
-    # 1. Totals via aggregate scalar queries (no per-row queries)
+    # 1. Totals via SQLAlchemy aggregate scalar queries (no per-row queries)
     total_students = (
         db.session.query(func.count(User.id))
         .filter(User.role == "student", User.active.is_(True))
@@ -37,7 +37,6 @@ def school_overview():
     start_date_ist = today_ist - timedelta(days=13)
     start_utc = datetime(start_date_ist.year, start_date_ist.month, start_date_ist.day) - IST_OFFSET
 
-    # Shift taken_at by +5 hours 30 minutes inside SQLite before grouping by date
     ist_day_expr = func.date(func.datetime(QuizResult.taken_at, "+5 hours", "+30 minutes"))
     daily_rows = (
         db.session.query(ist_day_expr.label("day"), func.count(QuizResult.id))
@@ -74,7 +73,11 @@ def school_overview():
             func.sum(QuizResult.total),
         )
         .join(QuizResult, QuizResult.student_id == User.id)
-        .filter(User.role == "student", User.class_name.in_(SCHOOL_CLASSES))
+        .filter(
+            User.role == "student",
+            User.active.is_(True),
+            User.class_name.in_(SCHOOL_CLASSES),
+        )
         .group_by(User.class_name)
         .all()
     )
@@ -88,7 +91,7 @@ def school_overview():
     class_labels = [f"Class {c}" for c in SCHOOL_CLASSES]
     class_averages = [class_pct_map.get(c, 0.0) for c in SCHOOL_CLASSES]
 
-    # 5. Top 5 active students by stars (single ordered query)
+    # 5. Top 5 active students by total_stars (single ordered query)
     top_students_rows = (
         db.session.query(User.name, User.class_name, User.roll_no, User.total_stars)
         .filter(User.role == "student", User.active.is_(True))
@@ -106,6 +109,10 @@ def school_overview():
         for row in top_students_rows
     ]
 
+    has_any_data = any(
+        (total_students, total_teachers, total_documents, total_quizzes, total_doubts)
+    )
+
     chart_data = {
         "quizDaysLabels": quiz_days_labels,
         "quizDaysCounts": quiz_days_counts,
@@ -113,6 +120,8 @@ def school_overview():
         "doubtSubjectCounts": doubt_subject_counts,
         "classLabels": class_labels,
         "classAverages": class_averages,
+        "hasQuizzes": total_quizzes > 0,
+        "hasDoubts": total_doubts > 0,
     }
 
     return render_template(
@@ -125,5 +134,6 @@ def school_overview():
             "doubts": total_doubts,
         },
         top_students=top_students,
+        has_any_data=has_any_data,
         chart_data=chart_data,
     )

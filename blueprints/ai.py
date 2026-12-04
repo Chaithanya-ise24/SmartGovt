@@ -4,12 +4,11 @@ from io import BytesIO
 
 from PIL import Image, UnidentifiedImageError
 from flask import (Blueprint, render_template, request, redirect, url_for,
-                   flash, g, session, current_app, send_file, abort, jsonify)
+                   flash, g, session, current_app, send_file, abort)
 
 from auth_utils import role_required
 from models import db, DoubtLog
-from services.ai_service import (AIError, chat_reply, demo_chat_reply,
-                                 explain_image, translate_texts)
+from services.ai_service import AIError, chat_reply, demo_chat_reply, explain_image
 from services.store import add_chat, get_chat, clear_chat
 
 bp = Blueprint("ai", __name__)
@@ -40,16 +39,6 @@ def _rate_limited(user_id):
 
 def _lang(value):
     return "kn" if value == "kn" else "en"
-
-
-def _request_lang():
-    raw = (
-        request.form.get("language")
-        or request.cookies.get("lang")
-        or session.get("doubt_language")
-        or "en"
-    )
-    return _lang(str(raw).strip().lower())
 
 
 def _demo_notice(language):
@@ -83,14 +72,14 @@ def _looks_like_image(data, mimetype=None):
 @bp.route("/student/doubt", methods=["GET", "POST"])
 @role_required("student")
 def doubt():
-    selected_language = _lang(request.cookies.get("lang") or session.get("doubt_language", "en"))
+    selected_language = _lang(session.get("doubt_language", "en"))
     selected_subject = session.get("doubt_subject", "")
 
     if request.method == "POST":
         message = request.form.get("message", "").strip()
         raw_subject = request.form.get("subject", "").strip()
         subject = raw_subject if raw_subject in SUBJECTS else ""
-        language = _request_lang()
+        language = _lang(request.form.get("language", "en"))
         session["doubt_language"] = language
         session["doubt_subject"] = subject
 
@@ -116,7 +105,7 @@ def doubt():
                 if demo_mode:
                     flash(_demo_notice(language), "warning")
 
-                if not demo_mode:
+                if not demo_mode:                      # demo answers never reach analytics
                     db.session.add(DoubtLog(student_id=g.user.id, subject=subject or None,
                                             topic=message[:60], question=message))
                     db.session.commit()
@@ -144,11 +133,11 @@ def clear_doubt():
 @role_required("student")
 def snap():
     result = None
-    selected_language = _lang(request.cookies.get("lang") or session.get("doubt_language", "en"))
+    selected_language = _lang(session.get("doubt_language", "en"))
 
     if request.method == "POST":
         image = request.files.get("image")
-        language = _request_lang()
+        language = _lang(request.form.get("language", "en"))
         selected_language = language
         session["doubt_language"] = language
 
@@ -199,21 +188,3 @@ def tts():
     except Exception:
         current_app.logger.exception("TTS failed")
         abort(502)
-
-
-@bp.route("/api/translate", methods=["POST"])
-def api_translate():
-    data = request.get_json(silent=True) or {}
-    texts = data.get("texts")
-    target = _lang(data.get("target", "en"))
-
-    if not isinstance(texts, list) or target != "kn":
-        return jsonify({"translations": texts if isinstance(texts, list) else []})
-
-    cleaned = [str(t)[:500] for t in texts[:120]]
-    try:
-        translated = translate_texts(cleaned, target_lang="kn")
-        return jsonify({"translations": translated})
-    except AIError as exc:
-        current_app.logger.warning("Auto-translate failed: %s", exc)
-        return jsonify({"translations": cleaned}), 200

@@ -12,25 +12,31 @@
     <a href="{{ url_for('auth.admin_home') }}" class="text-sm font-medium text-sky-700 underline self-start sm:self-auto">← Dashboard</a>
   </div>
 
-  <!-- Stat Cards (2 columns on 360px mobile, 5 columns on desktop) -->
+  {% if not has_any_data %}
+    <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 text-sm">
+      No school activity recorded yet. Metrics below will populate automatically as students take quizzes and ask doubts.
+    </div>
+  {% endif %}
+
+  <!-- Stat Cards (2 columns on 360px mobile, 3 on tablet, 5 on desktop) -->
   <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-    <div class="bg-white rounded-xl shadow p-4 border-t-4 border-sky-500">
+    <div class="bg-white rounded-xl shadow p-3.5 sm:p-4 border-t-4 border-sky-500">
       <div class="text-xs font-medium text-gray-500 uppercase tracking-wide">Active Students</div>
       <div class="text-2xl font-extrabold text-sky-700 mt-1">{{ totals.students }}</div>
     </div>
-    <div class="bg-white rounded-xl shadow p-4 border-t-4 border-indigo-500">
+    <div class="bg-white rounded-xl shadow p-3.5 sm:p-4 border-t-4 border-indigo-500">
       <div class="text-xs font-medium text-gray-500 uppercase tracking-wide">Teachers</div>
       <div class="text-2xl font-extrabold text-indigo-700 mt-1">{{ totals.teachers }}</div>
     </div>
-    <div class="bg-white rounded-xl shadow p-4 border-t-4 border-emerald-500">
+    <div class="bg-white rounded-xl shadow p-3.5 sm:p-4 border-t-4 border-emerald-500">
       <div class="text-xs font-medium text-gray-500 uppercase tracking-wide">Documents</div>
       <div class="text-2xl font-extrabold text-emerald-700 mt-1">{{ totals.documents }}</div>
     </div>
-    <div class="bg-white rounded-xl shadow p-4 border-t-4 border-amber-500">
+    <div class="bg-white rounded-xl shadow p-3.5 sm:p-4 border-t-4 border-amber-500">
       <div class="text-xs font-medium text-gray-500 uppercase tracking-wide">Quizzes Taken</div>
       <div class="text-2xl font-extrabold text-amber-700 mt-1">{{ totals.quizzes }}</div>
     </div>
-    <div class="col-span-2 sm:col-span-1 bg-white rounded-xl shadow p-4 border-t-4 border-purple-500">
+    <div class="col-span-2 sm:col-span-1 bg-white rounded-xl shadow p-3.5 sm:p-4 border-t-4 border-purple-500">
       <div class="text-xs font-medium text-gray-500 uppercase tracking-wide">Doubts Asked</div>
       <div class="text-2xl font-extrabold text-purple-700 mt-1">{{ totals.doubts }}</div>
     </div>
@@ -40,9 +46,14 @@
   <div class="bg-white rounded-2xl shadow p-4 sm:p-6">
     <h2 class="text-base sm:text-lg font-bold text-gray-800">📅 Quizzes Taken — Last 14 Days (IST)</h2>
     <p class="text-xs text-gray-500 mb-3">Daily quiz submissions across all classes.</p>
-    <div class="relative w-full h-56 sm:h-64">
+    <div id="dailyChartWrap" class="relative w-full h-56 sm:h-64 {{ 'hidden' if totals.quizzes == 0 else '' }}">
       <canvas id="quizzesDailyChart"></canvas>
     </div>
+    {% if totals.quizzes == 0 %}
+      <div class="h-44 flex items-center justify-center text-sm text-gray-500 bg-gray-50 rounded-xl">
+        No quizzes taken in the last 14 days.
+      </div>
+    {% endif %}
   </div>
 
   <!-- Two-Column Row on Tablet/Desktop, Stacked on 360px Mobile -->
@@ -51,21 +62,28 @@
     <div class="bg-white rounded-2xl shadow p-4 sm:p-6">
       <h2 class="text-base sm:text-lg font-bold text-gray-800">💡 Doubts by Subject</h2>
       <p class="text-xs text-gray-500 mb-3">Distribution of student questions asked.</p>
-      <div id="doubtsChartWrap" class="relative w-full h-56 sm:h-64 hidden">
+      <div id="doubtsChartWrap" class="relative w-full h-56 sm:h-64 {{ 'hidden' if totals.doubts == 0 else '' }}">
         <canvas id="doubtsSubjectChart"></canvas>
       </div>
-      <div id="doubtsEmptyMsg" class="h-48 flex items-center justify-center text-sm text-gray-500 bg-gray-50 rounded-xl">
-        No doubts logged yet.
-      </div>
+      {% if totals.doubts == 0 %}
+        <div class="h-48 flex items-center justify-center text-sm text-gray-500 bg-gray-50 rounded-xl">
+          No doubts logged yet.
+        </div>
+      {% endif %}
     </div>
 
     <!-- Bar Chart: Average Score % per Class -->
     <div class="bg-white rounded-2xl shadow p-4 sm:p-6">
       <h2 class="text-base sm:text-lg font-bold text-gray-800">🎯 Average Quiz Score (%) by Class</h2>
       <p class="text-xs text-gray-500 mb-3">Overall percentage across Classes 5, 6, and 7.</p>
-      <div class="relative w-full h-56 sm:h-64">
+      <div id="classChartWrap" class="relative w-full h-56 sm:h-64 {{ 'hidden' if totals.quizzes == 0 else '' }}">
         <canvas id="classAvgChart"></canvas>
       </div>
+      {% if totals.quizzes == 0 %}
+        <div class="h-48 flex items-center justify-center text-sm text-gray-500 bg-gray-50 rounded-xl">
+          No class quiz scores recorded yet.
+        </div>
+      {% endif %}
     </div>
   </div>
 
@@ -87,10 +105,10 @@
           {% for s in top_students %}
             <tr class="border-t">
               <td class="p-2.5 font-bold text-gray-600">{{ loop.index }}</td>
-              <td class="p-2.5 font-medium text-gray-800">{{ s.name }}</td>
-              <td class="p-2.5">Class {{ s.class_name }}</td>
+              <td class="p-2.5 font-medium text-gray-800"><span class="notranslate">{{ s.name }}</span></td>
+              <td class="p-2.5 whitespace-nowrap">Class {{ s.class_name }}</td>
               <td class="p-2.5">{{ s.roll_no }}</td>
-              <td class="p-2.5 text-right font-bold text-amber-600">⭐ {{ s.stars }}</td>
+              <td class="p-2.5 text-right font-bold text-amber-600 whitespace-nowrap">⭐ {{ s.stars }}</td>
             </tr>
           {% else %}
             <tr>
@@ -120,7 +138,7 @@
 
     // 1. Quizzes per day (Bar)
     var dailyCtx = document.getElementById("quizzesDailyChart");
-    if (dailyCtx) {
+    if (dailyCtx && data.hasQuizzes) {
       new Chart(dailyCtx, {
         type: "bar",
         data: {
@@ -145,13 +163,8 @@
     }
 
     // 2. Doubts per subject (Doughnut)
-    var doubtsWrap = document.getElementById("doubtsChartWrap");
-    var doubtsEmpty = document.getElementById("doubtsEmptyMsg");
     var doubtsCtx = document.getElementById("doubtsSubjectChart");
-    if (doubtsCtx && doubtSubjectLabels.length > 0) {
-      if (doubtsWrap) doubtsWrap.classList.remove("hidden");
-      if (doubtsEmpty) doubtsEmpty.classList.add("hidden");
-
+    if (doubtsCtx && data.hasDoubts && doubtSubjectLabels.length > 0) {
       new Chart(doubtsCtx, {
         type: "doughnut",
         data: {
@@ -173,7 +186,7 @@
 
     // 3. Average % per class (Bar)
     var classCtx = document.getElementById("classAvgChart");
-    if (classCtx) {
+    if (classCtx && data.hasQuizzes) {
       new Chart(classCtx, {
         type: "bar",
         data: {
