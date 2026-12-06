@@ -315,6 +315,35 @@ def _extract_text(response):
     raise AIError("Gemini returned an empty response.")
 
 
+def _safety_rules():
+    return (
+        "Answer only school-related educational questions. "
+        "Politely refuse unrelated or off-topic requests. "
+        "Refuse unsafe or inappropriate requests. "
+        "Never ask students for personal information or request passwords, "
+        "phone numbers, addresses, or private details. "
+        "Keep every response appropriate for school students."
+    )
+
+
+def _context_instruction(context):
+    return (
+        "Answer ONLY using this textbook extract; if the answer is not there, "
+        "say so and give a short general answer."
+        if isinstance(context, str) and context.strip()
+        else ""
+    )
+
+
+def _demo_enabled():
+    try:
+        return bool(current_app.config.get("AI_DEMO_MODE", False))
+    except RuntimeError:
+        return os.getenv("AI_DEMO_MODE", "false").strip().casefold() in {
+            "1", "true", "yes", "on"
+        }
+
+
 def _parse_json(text):
     text = text.strip()
     if text.startswith("```"):
@@ -325,6 +354,18 @@ def _parse_json(text):
         return json.loads(text)
     except (json.JSONDecodeError, TypeError) as exc:
         raise AIError("Gemini returned malformed structured data.") from exc
+
+
+def _context_source_pages(context):
+    if not isinstance(context, str) or not context.strip():
+        return set()
+    text = re.sub(r"^\[Page\s+\d+\]\s*$", "", context, flags=re.MULTILINE).strip()
+    if len(text) < 80:
+        return set()
+    return {
+        int(page)
+        for page in re.findall(r"^\[Page\s+(\d+)\]\s*$", context, re.MULTILINE)
+    }
 
 
 def _generate(client, model_name, prompt, operation):
@@ -340,6 +381,8 @@ def _generate(client, model_name, prompt, operation):
 
 
 def chat_reply(history, message, language="en", subject=None, context=None):
+    if _demo_enabled():
+        return demo_chat_reply(message, language)
     client, model_name = _client()
     language_name = _language_name(language)
     history = history[-20:] if isinstance(history, (list, tuple)) else []
@@ -351,11 +394,15 @@ def chat_reply(history, message, language="en", subject=None, context=None):
         role = "model" if item.get("role") == "assistant" else "user"
         content = item.get("content")
         if content:
-            gemini_history.append({"role": role, "parts": [str(content)]})
+            gemini_history.append({
+        "role": role,
+        "parts": [{"text": str(content)}]
+    })
 
     prompt = (
         f"Reply in {language_name}. You are a school tutor for an Indian student. "
         f"Subject: {subject or 'General'}. {context or ''}\n"
+        f"{_context_instruction(context)}\n{_safety_rules()}\n"
         f"Give a clear, age-appropriate educational answer.\n\nStudent question: {message}"
     )
 
@@ -382,6 +429,7 @@ def explain_image(image_bytes, mime_type, language="en"):
     language_name = _language_name(language)
     prompt = (
         f"Analyze this school study image and respond in {language_name}. "
+        f"{_safety_rules()}\n"
         "Return a JSON object with exactly these keys: summary, definitions, analogy. "
         "summary must be an array of 3 short useful points. "
         "definitions must be an array of important terms and meanings. "
@@ -419,55 +467,81 @@ def explain_image(image_bytes, mime_type, language="en"):
     return {"summary": summary, "definitions": definitions, "analogy": analogy}
 
 
-def generate_quiz(class_name, subject, chapter, language="en", context=None):
+def generate_quiz(class_name, subject, chapter, language="en", context=None,
+                  n_questions=5):
+    if not isinstance(n_questions, int) or isinstance(n_questions, bool) or not 1 <= n_questions <= 15:
+        raise AIError("Question count must be between 1 and 15.")
+    source_pages = _context_source_pages(context)
+    if not source_pages:
+        raise AIError("There is not enough indexed textbook content to generate a quiz.")
+    if _demo_enabled():
+        raise AIError("Live Gemini generation is disabled in demo mode.")
     client, model_name = _client()
     language_name = _language_name(language)
     prompt = (
-        f"Create exactly 5 multiple-choice questions for Class {class_name} in {language_name}. "
-        f"Subject: {subject}. Chapter: {chapter}. {context or ''}\n"
+        f"Create exactly {n_questions} multiple-choice questions for Class {class_name} "
+        f"in {language_name}. "
+        f"Subject: {subject}. Chapter: {chapter}.\n"
+        "Use ONLY the supplied textbook extracts. Do not rely on outside knowledge. "
+        "Use the page number shown in each [Page N] heading as source_page.\n"
+        f"{context}\n{_safety_rules()}\n"
         "Return only valid JSON as an array. Each item must contain exactly: "
         'question (string), options (array of exactly 4 strings), answer_index '
-        "(integer from 0 to 3), and explanation (short string)."
+        "(integer from 0 to 3), explanation (short string), and source_page "
+        "(integer copied from a supplied page heading)."
     )
     try:
         text = _generate(client, model_name, prompt, "quiz")
     finally:
         client.close()
     result = _parse_json(text)
-    if not isinstance(result, list) or len(result) != 5:
-        raise AIError("Gemini did not return exactly 5 quiz questions.")
+    if not isinstance(result, list) or len(result) != n_questions:
+        raise AIError("Gemini did not return the requested number of quiz questions.")
 
     quiz = []
     for item in result:
-        if not isinstance(item, dict):
+        if not isinstance(item, dict) or set(item) != {
+            "question", "options", "answer_index", "explanation", "source_page"
+        }:
             raise AIError("Gemini returned invalid quiz data.")
         question = item.get("question")
         options = item.get("options")
         answer_index = item.get("answer_index")
         explanation = item.get("explanation")
+        source_page = item.get("source_page")
         if not isinstance(question, str) or not question.strip():
             raise AIError("Gemini returned an invalid quiz question.")
-        if not isinstance(options, list) or len(options) != 4 or not all(isinstance(x, str) and x.strip() for x in options):
+        if (not isinstance(options, list) or len(options) != 4
+                or not all(isinstance(x, str) and x.strip() for x in options)
+                or len({option.strip().casefold() for option in options}) != 4):
             raise AIError("Gemini returned invalid quiz options.")
         if not isinstance(answer_index, int) or isinstance(answer_index, bool) or not 0 <= answer_index <= 3:
             raise AIError("Gemini returned an invalid quiz answer index.")
-        if not isinstance(explanation, str):
+        if not isinstance(explanation, str) or not explanation.strip():
             raise AIError("Gemini returned an invalid quiz explanation.")
+        if not isinstance(source_page, int) or isinstance(source_page, bool) or source_page not in source_pages:
+            raise AIError("Gemini returned an invalid quiz source page.")
         quiz.append({
             "question": question.strip(),
             "options": [option.strip() for option in options],
             "answer_index": answer_index,
-            "explanation": explanation.strip()
+            "explanation": explanation.strip(),
+            "source_page": source_page
         })
     return quiz
 
 
 def generate_summary(class_name, subject, chapter, language="en", context=None):
+    if _demo_enabled():
+        if language == "kn":
+            return f"DEMO MODE\n{chapter} ಅಧ್ಯಾಯದ ಸಂಕ್ಷಿಪ್ತ ಸಾರಾಂಶ:\n- ಮುಖ್ಯ ಕಲ್ಪನೆಗಳನ್ನು ಓದಿ ಮತ್ತು ಆಚರಿಸಿ.\n- ಮುಖ್ಯ ಪದಗಳನ್ನು ಗಮನಿಸಿ."
+        return f"DEMO MODE\nSummary for {chapter}\n- Review the main ideas.\n- Remember the key terms."
     client, model_name = _client()
     language_name = _language_name(language)
     prompt = (
         f"Write a clear educational summary for Class {class_name} in {language_name}. "
         f"Subject: {subject}. Chapter: {chapter}. {context or ''}\n"
+        f"{_context_instruction(context)}\n{_safety_rules()}\n"
         "Keep it useful for revision and organize it with headings and bullet points."
     )
     try:
@@ -481,12 +555,27 @@ def generate_summary(class_name, subject, chapter, language="en", context=None):
 
 def generate_worksheet(class_name, subject, chapter, n_questions, language="en", context=None):
     language_name = _language_name(language)
-    if not isinstance(n_questions, int) or isinstance(n_questions, bool) or n_questions < 1:
-        raise AIError("Question count must be a positive integer.")
+    if not isinstance(n_questions, int) or isinstance(n_questions, bool) or not 1 <= n_questions <= 15:
+        raise AIError("Question count must be between 1 and 15.")
+    if _demo_enabled():
+        questions = []
+        answers = []
+        for index in range(1, n_questions + 1):
+            question = f"{index}. Answer a key question about {chapter}."
+            answer = f"Review the main idea in {chapter}."
+            questions.append({"number": index, "question": question, "answer": answer})
+            answers.append(answer)
+        return {
+            "title": f"{subject} Worksheet - {chapter}",
+            "instructions": "Answer in complete sentences.",
+            "questions": questions,
+            "answer_key": answers
+        }
     client, model_name = _client()
     prompt = (
         f"Create a worksheet for Class {class_name} in {language_name}. "
         f"Subject: {subject}. Chapter: {chapter}. {context or ''}\n"
+        f"{_context_instruction(context)}\n{_safety_rules()}\n"
         f"Generate exactly {n_questions} questions. "
         "Return only valid JSON with title (string), instructions (string), "
         "questions (array of objects containing number, question, answer), "
@@ -508,3 +597,55 @@ def generate_worksheet(class_name, subject, chapter, n_questions, language="en",
     if not isinstance(answer_key, list) or len(answer_key) != n_questions:
         raise AIError("Gemini returned an invalid worksheet answer key.")
     return result
+
+
+def generate_flashcards(class_name, subject, chapter, language="en", context=None):
+    source_pages = _context_source_pages(context)
+    if not source_pages:
+        raise AIError("There is not enough indexed textbook content to generate flashcards.")
+    if _demo_enabled():
+        raise AIError("Live Gemini generation is disabled in demo mode.")
+
+    language_name = _language_name(language)
+    client, model_name = _client()
+    prompt = (
+        f"Create exactly 8 question-and-answer flashcards for Class {class_name} "
+        f"in {language_name}. Subject: {subject}. Chapter: {chapter}.\n"
+        "Use ONLY the supplied textbook extracts; do not add outside facts. "
+        "Write age-appropriate questions and answers. Each source_page must be "
+        "copied from a supplied [Page N] heading.\n"
+        f"{context}\n{_safety_rules()}\n"
+        'Return only a valid JSON array of exactly 8 objects. '
+        'Each object must contain exactly string fields "question" and "answer", '
+        'and integer field "source_page".'
+    )
+    try:
+        text = _generate(client, model_name, prompt, "flashcards")
+    finally:
+        client.close()
+
+    result = _parse_json(text)
+    if not isinstance(result, list) or len(result) != 8:
+        raise AIError("Gemini did not return exactly 8 flashcards.")
+
+    cards = []
+    for item in result:
+        if not isinstance(item, dict) or set(item) != {
+            "question", "answer", "source_page"
+        }:
+            raise AIError("Gemini returned invalid flashcard data.")
+        question = item.get("question")
+        answer = item.get("answer")
+        source_page = item.get("source_page")
+        if not isinstance(question, str) or not question.strip():
+            raise AIError("Gemini returned an invalid flashcard question.")
+        if not isinstance(answer, str) or not answer.strip():
+            raise AIError("Gemini returned an invalid flashcard answer.")
+        if not isinstance(source_page, int) or isinstance(source_page, bool) or source_page not in source_pages:
+            raise AIError("Gemini returned an invalid flashcard source page.")
+        cards.append({
+            "question": question.strip(),
+            "answer": answer.strip(),
+            "source_page": source_page
+        })
+    return cards
