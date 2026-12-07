@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block main_class %}max-w-3xl{% endblock %}
+{% block content %}
+<section class="mt-6 rounded-3xl bg-white p-6 shadow ring-1 ring-sky-100 sm:p-8">
+  <a href="{{ url_for('library.library') }}" class="font-semibold text-sky-700 hover:underline">← My Digital Library</a>
+  <h1 class="mt-5 text-3xl font-extrabold text-sky-800">Textbook Flashcards</h1>
+  <p class="mt-2 text-slate-600">Class {{ g.user.class_name }} · Choose a subject and textbook. Cards are created only from its indexed pages.</p>
+
+  <form method="POST" class="mt-6 grid gap-4 sm:grid-cols-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>
+      <span class="mb-1 block font-semibold text-slate-700">Subject</span>
+      <select id="subject-select" required class="w-full rounded-xl border border-slate-300 p-3">
+        <option value="">Choose subject</option>
+        {% for subject in subjects %}
+        <option value="{{ subject }}" {% if selected.subject == subject %}selected{% endif %}>{{ subject }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      <span class="mb-1 block font-semibold text-slate-700">Textbook</span>
+      <select id="textbook-select" name="resource_id" required class="w-full rounded-xl border border-slate-300 p-3">
+        <option value="">Choose textbook</option>
+        {% for textbook in textbooks %}
+        <option value="{{ textbook.id }}" data-subject="{{ textbook.subject }}" data-chapter="{{ textbook.chapter or '' }}" {% if selected.resource_id|string == textbook.id|string %}selected{% endif %}>
+          {{ textbook.title }}{% if textbook.chapter %} · {{ textbook.chapter }}{% endif %}
+        </option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      <span class="mb-1 block font-semibold text-slate-700">Chapter</span>
+      <select id="chapter-select" name="chapter" class="w-full rounded-xl border border-slate-300 p-3">
+        <option value="">No chapter listed</option>
+        {% for textbook in textbooks %}
+        {% if textbook.chapter %}
+        <option value="{{ textbook.chapter }}" data-resource="{{ textbook.id }}" {% if selected.resource_id|string == textbook.id|string and selected.chapter == textbook.chapter %}selected{% endif %}>{{ textbook.chapter }}</option>
+        {% endif %}
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      <span class="mb-1 block font-semibold text-slate-700">Language</span>
+      <select name="language" class="w-full rounded-xl border border-slate-300 p-3">
+        <option value="en" {% if selected.language == 'en' %}selected{% endif %}>English</option>
+        <option value="kn" {% if selected.language == 'kn' %}selected{% endif %}>ಕನ್ನಡ</option>
+      </select>
+    </label>
+    <button type="submit" class="sm:col-span-2 rounded-xl bg-sky-600 px-5 py-3 font-bold text-white hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-400">Generate flashcards</button>
+  </form>
+
+  {% if not textbooks %}
+  <p class="mt-6 rounded-xl bg-amber-50 p-4 text-amber-900">No textbooks are available for your class yet.</p>
+  {% endif %}
+
+  {% if cards %}
+  <section class="mt-8" aria-label="Generated flashcards">
+    <p id="card-count" class="text-center font-semibold text-slate-600" aria-live="polite"></p>
+    <div class="mt-3 min-h-64 rounded-2xl bg-sky-50 p-6 text-center ring-1 ring-sky-100 sm:p-10">
+      <p id="card-label" class="text-sm font-bold uppercase tracking-wide text-sky-700">Question</p>
+      <p id="card-text" class="mt-5 text-2xl font-bold text-slate-800"></p>
+      <p id="card-source" class="mt-5 text-sm text-slate-600"></p>
+    </div>
+    <div class="mt-4 grid grid-cols-3 gap-3">
+      <button type="button" id="previous" class="rounded-xl border border-sky-300 py-3 font-semibold text-sky-800">Previous</button>
+      <button type="button" id="flip" class="rounded-xl bg-violet-600 py-3 font-semibold text-white" aria-expanded="false">Reveal answer</button>
+      <button type="button" id="next" class="rounded-xl border border-sky-300 py-3 font-semibold text-sky-800">Next</button>
+    </div>
+  </section>
+  <script>
+    const cards = {{ cards | tojson }};
+    let index = 0;
+    let revealed = false;
+    const cardText = document.getElementById("card-text");
+    const flipButton = document.getElementById("flip");
+    function showCard() {
+      const card = cards[index];
+      document.getElementById("card-label").textContent = revealed ? "Answer" : "Question";
+      cardText.textContent = revealed ? card.answer : card.question;
+      document.getElementById("card-source").textContent =
+        `${card.subject} · ${card.chapter} · ${card.source_title} · Page ${card.source_page}`;
+      document.getElementById("card-count").textContent = `Card ${index + 1} of ${cards.length}`;
+      flipButton.textContent = revealed ? "Hide answer" : "Reveal answer";
+      flipButton.setAttribute("aria-expanded", String(revealed));
+    }
+    flipButton.addEventListener("click", () => { revealed = !revealed; showCard(); });
+    document.getElementById("previous").addEventListener("click", () => {
+      index = (index - 1 + cards.length) % cards.length;
+      revealed = false;
+      showCard();
+    });
+    document.getElementById("next").addEventListener("click", () => {
+      index = (index + 1) % cards.length;
+      revealed = false;
+      showCard();
+    });
+    showCard();
+  </script>
+  {% endif %}
+</section>
+
+<script>
+  const subjectSelect = document.getElementById("subject-select");
+  const textbookSelect = document.getElementById("textbook-select");
+  const chapterSelect = document.getElementById("chapter-select");
+  function filterTextbooks() {
+    const subject = subjectSelect.value;
+    let selectedVisible = false;
+    Array.from(textbookSelect.options).forEach((option, index) => {
+      const visible = index === 0 || !subject || option.dataset.subject === subject;
+      option.hidden = !visible;
+      option.disabled = !visible;
+      if (option.selected && visible) selectedVisible = true;
+    });
+    if (!selectedVisible) textbookSelect.value = "";
+    filterChapters();
+  }
+  function filterChapters() {
+    const resourceId = textbookSelect.value;
+    Array.from(chapterSelect.options).forEach((option, index) => {
+      const visible = index === 0 || option.dataset.resource === resourceId;
+      option.hidden = !visible;
+      option.disabled = !visible;
+    });
+    const selected = textbookSelect.selectedOptions[0];
+    if (selected && selected.value) {
+      const chapter = selected.dataset.chapter || "";
+      chapterSelect.value = chapter;
+    } else {
+      chapterSelect.value = "";
+    }
+  }
+  subjectSelect.addEventListener("change", filterTextbooks);
+  textbookSelect.addEventListener("change", filterChapters);
+  filterTextbooks();
+</script>
+{% endblock %}

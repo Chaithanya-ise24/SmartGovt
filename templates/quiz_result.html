@@ -33,6 +33,27 @@
         </p>
     </div>
 
+    <section class="mt-8 text-left" aria-labelledby="review-title">
+        <h2 id="review-title" class="text-2xl font-bold text-slate-800">Answer review</h2>
+        <p class="mt-1 text-slate-600">{{ subject }} · {{ chapter }}</p>
+        {% for question in questions %}
+        <article class="mt-4 rounded-xl border p-5 {{ 'border-green-200 bg-green-50' if question.correct else 'border-rose-200 bg-rose-50' }}">
+            <h3 class="font-bold text-slate-800">{{ loop.index }}. {{ question.question }}</h3>
+            <p class="mt-2 text-sm">
+                Your answer:
+                {% if question.selected_index is not none %}
+                {{ question.options[question.selected_index] }}
+                {% else %}
+                Not answered
+                {% endif %}
+            </p>
+            <p class="mt-1 text-sm font-semibold text-slate-700">Correct answer: {{ question.options[question.answer_index] }}</p>
+            <p class="mt-2 text-sm text-slate-700">{{ question.explanation }}</p>
+            <p class="mt-2 text-xs text-slate-500">{{ question.source_title }} · Page {{ question.source_page }}</p>
+        </article>
+        {% endfor %}
+    </section>
+
     <a href="{{ url_for('student.quiz') }}"
        class="inline-block mt-8 bg-sky-600 hover:bg-sky-700 text-white font-bold px-6 py-3 rounded-xl">
         Try Another Quiz

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block main_class %}max-w-4xl{% endblock %}
+
+{% block content %}
+<section class="mt-4 rounded-3xl bg-gradient-to-r from-amber-500 to-orange-500 p-6 text-white shadow-lg sm:p-8">
+  <a href="{{ url_for('library.documents') }}" class="text-sm font-semibold text-white/90 hover:underline">← Back to resources</a>
+  <h1 class="mt-3 text-3xl font-extrabold">Edit resource</h1>
+  <p class="mt-2 text-white/90">Update the resource details or replace its files.</p>
+</section>
+
+<form method="POST" action="{{ url_for('library.edit_resource', resource_id=resource.id) }}" enctype="multipart/form-data" class="mt-6 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-8">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="grid gap-4 sm:grid-cols-2">
+    <label class="sm:col-span-2"><span class="mb-1 block text-sm font-semibold text-slate-700">Title *</span>
+      <input name="title" value="{{ resource.title }}" required maxlength="200" class="w-full rounded-xl border border-slate-300 p-3 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"></label>
+    <label><span class="mb-1 block text-sm font-semibold text-slate-700">Resource type *</span>
+      <select name="category" required class="w-full rounded-xl border border-slate-300 bg-white p-3">{% for category in ["Textbook", "Notes", "Worksheet"] %}<option value="{{ category }}" {% if resource.category == category %}selected{% endif %}>{{ category }}</option>{% endfor %}</select></label>
+    <label><span class="mb-1 block text-sm font-semibold text-slate-700">Class *</span>
+      <select name="class_name" required class="w-full rounded-xl border border-slate-300 bg-white p-3">{% for grade in ["5", "6", "7"] %}<option value="{{ grade }}" {% if resource.class_name == grade %}selected{% endif %}>Class {{ grade }}</option>{% endfor %}</select></label>
+    <label><span class="mb-1 block text-sm font-semibold text-slate-700">Subject</span>
+      <input name="subject" value="{{ resource.subject or '' }}" maxlength="50" class="w-full rounded-xl border border-slate-300 p-3"></label>
+    <label><span class="mb-1 block text-sm font-semibold text-slate-700">Chapter</span>
+      <input name="chapter" value="{{ resource.chapter or '' }}" maxlength="150" class="w-full rounded-xl border border-slate-300 p-3"></label>
+    <label class="sm:col-span-2"><span class="mb-1 block text-sm font-semibold text-slate-700">Description</span>
+      <textarea name="description" rows="4" maxlength="2000" class="w-full rounded-xl border border-slate-300 p-3">{{ resource.description or '' }}</textarea></label>
+
+    <div>
+      <label class="mb-1 block text-sm font-semibold text-slate-700" for="pdf_file">Replace PDF (optional, up to 25 MB)</label>
+      <input id="pdf_file" type="file" name="pdf_file" accept=".pdf,application/pdf" class="w-full rounded-xl border border-slate-300 bg-slate-50 p-2">
+      <p class="mt-1 text-xs text-slate-500">Leave empty to keep the current PDF.</p>
+    </div>
+    <div>
+      <label class="mb-1 block text-sm font-semibold text-slate-700" for="cover_file">Replace cover (optional, JPG/PNG/WebP)</label>
+      <input id="cover_file" type="file" name="cover_file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="w-full rounded-xl border border-slate-300 bg-slate-50 p-2">
+      {% if cover_available %}
+      <img src="{{ url_for('library.cover_resource', resource_id=resource.id) }}" alt="Current cover for {{ resource.title }}" class="mt-3 h-28 rounded-lg object-cover">
+      <label class="mt-2 flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="remove_cover" value="1" class="rounded"> Remove current cover</label>
+      {% endif %}
+    </div>
+  </div>
+  <div class="mt-7 flex flex-wrap gap-3">
+    <button class="rounded-xl bg-sky-600 px-6 py-3 font-bold text-white hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:ring-offset-2">Save changes</button>
+    <a href="{{ url_for('library.documents') }}" class="rounded-xl border border-slate-300 px-6 py-3 font-semibold text-slate-700 hover:bg-slate-50">Cancel</a>
+  </div>
+</form>
+{% endblock %}
