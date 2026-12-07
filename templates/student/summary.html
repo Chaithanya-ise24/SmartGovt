@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block main_class %}max-w-3xl{% endblock %}
+{% block content %}
+<div class="bg-white rounded-2xl shadow p-6 mt-6">
+  <a href="{{ url_for('auth.student_home') }}" class="text-sky-600 font-semibold">← Back to Dashboard</a>
+  <h1 class="text-3xl font-bold text-sky-700 mt-5">Student Summary</h1>
+
+  <form method="POST" class="mt-6 space-y-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <label class="block font-semibold mb-2">Subject</label>
+      <select name="subject" required class="w-full border rounded-lg p-3">
+        <option value="">Select Subject</option>
+        {% for subject in subjects %}
+        <option value="{{ subject }}" {% if selected.subject == subject %}selected{% endif %}>{{ subject }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="block font-semibold mb-2">Chapter</label>
+      <input name="chapter" required maxlength="150" value="{{ selected.chapter }}" class="w-full border rounded-lg p-3" placeholder="Enter chapter name">
+    </div>
+    <div>
+      <label class="block font-semibold mb-2">Language</label>
+      <select name="language" class="w-full border rounded-lg p-3">
+        <option value="en" {% if selected.language == 'en' %}selected{% endif %}>English</option>
+        <option value="kn" {% if selected.language == 'kn' %}selected{% endif %}>ಕನ್ನಡ</option>
+      </select>
+    </div>
+    <button type="submit" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 rounded-xl">Generate Summary</button>
+  </form>
+
+  {% if generated %}
+  <section class="mt-6 border-t pt-5">
+    <h2 class="text-xl font-bold text-sky-800">Summary</h2>
+    <div id="summary-text" class="mt-3 whitespace-pre-wrap text-gray-800">{{ generated }}</div>
+    <button type="button" onclick="speak(document.getElementById('summary-text').textContent, '{{ 'kn-IN' if selected.language == 'kn' else 'en-IN' }}')" class="mt-4 bg-purple-600 text-white px-5 py-2 rounded-lg">🔊 Read Aloud</button>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

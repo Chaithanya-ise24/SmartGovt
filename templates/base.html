@@ -8,6 +8,11 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="{{ url_for('static', filename='js/api.js') }}"></script>
   <script src="{{ url_for('static', filename='js/speech.js') }}"></script>
+<<<<<<< HEAD
+=======
+  <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/i18n/ai.js') }}"></script>
+>>>>>>> 6884cca4ffd0f8cdf254d11b0ebde1a700969711
 </head>
 <body class="bg-sky-50 min-h-screen">
   <nav class="bg-sky-600 text-white p-4 flex flex-wrap gap-3 justify-between items-center">
@@ -18,6 +23,7 @@
           {% if g.user.role == 'student' %}
             <a class="underline" href="{{ url_for('auth.student_home') }}">Home</a>
             <a class="underline" href="{{ url_for('library.library') }}">Library</a>
+<<<<<<< HEAD
             <a class="underline" href="{{ url_for('ai.doubt') }}">Doubt</a>
             <a class="underline" href="{{ url_for('ai.snap') }}">Snap</a>
             <a class="underline" href="{{ url_for('student.quiz') }}">Quiz</a>
@@ -26,6 +32,16 @@
             <a class="underline" href="{{ url_for('auth.teacher_home') }}">Home</a>
             <a class="underline" href="{{ url_for('library.documents') }}">Documents</a>
             <a class="underline" href="{{ url_for('dashboards.analytics') }}">Analytics</a>
+=======
+            <a class="underline" href="{{ url_for('ai.summary') }}">Summary</a>
+            <a class="underline" href="{{ url_for('ai.flashcards_ai') }}">AI Flashcards</a>
+            <a class="underline" href="{{ url_for('student.quiz') }}">Textbook Quiz</a>
+            {# Members add student links here, e.g. Chat, Quiz, Progress #}
+          {% elif g.user.role == 'teacher' %}
+            <a class="underline" href="{{ url_for('auth.teacher_home') }}">Home</a>
+            <a class="underline" href="{{ url_for('library.documents') }}">Documents</a>
+            <a class="underline" href="{{ url_for('ai.worksheet') }}">Worksheet</a>
+>>>>>>> 6884cca4ffd0f8cdf254d11b0ebde1a700969711
           {% elif g.user.role == 'admin' %}
             <a class="underline" href="{{ url_for('auth.admin_home') }}">Home</a>
             <a class="underline" href="{{ url_for('admin.admin_users') }}">Users</a>

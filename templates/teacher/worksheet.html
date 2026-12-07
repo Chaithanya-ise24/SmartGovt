@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block main_class %}max-w-5xl{% endblock %}
+{% block content %}
+<style>
+@media print {
+  nav, form, .no-print { display: none !important; }
+  main { max-width: none !important; padding: 0 !important; }
+  .print-area { box-shadow: none !important; }
+}
+</style>
+<div class="bg-white rounded-xl shadow p-6 mt-4 print-area">
+  <div class="no-print">
+    <h1 class="text-2xl font-bold text-sky-800">Teacher Worksheet</h1>
+    <form method="POST" class="grid md:grid-cols-2 gap-4 mt-5">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div>
+        <label class="block font-semibold mb-1">Class</label>
+        <select name="class_name" required class="w-full border rounded p-2">
+          <option value="">Select</option>
+          {% for grade in ['5','6','7'] %}
+          <option value="{{ grade }}" {% if selected.class_name == grade %}selected{% endif %}>Class {{ grade }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block font-semibold mb-1">Subject</label>
+        <input name="subject" required maxlength="50" value="{{ selected.subject }}" class="w-full border rounded p-2" list="subjects">
+        <datalist id="subjects">{% for subject in subjects %}<option value="{{ subject }}">{% endfor %}</datalist>
+      </div>
+      <div>
+        <label class="block font-semibold mb-1">Chapter</label>
+        <input name="chapter" required maxlength="150" value="{{ selected.chapter }}" class="w-full border rounded p-2">
+      </div>
+      <div>
+        <label class="block font-semibold mb-1">Number of Questions</label>
+        <input type="number" name="n_questions" min="5" max="15" value="{{ selected.n_questions }}" required class="w-full border rounded p-2">
+      </div>
+      <div>
+        <label class="block font-semibold mb-1">Language</label>
+        <select name="language" class="w-full border rounded p-2">
+          <option value="en" {% if selected.language == 'en' %}selected{% endif %}>English</option>
+          <option value="kn" {% if selected.language == 'kn' %}selected{% endif %}>ಕನ್ನಡ</option>
+        </select>
+      </div>
+      <div class="md:col-span-2">
+        <button type="submit" class="bg-sky-600 text-white font-bold px-5 py-2 rounded">Generate Worksheet</button>
+      </div>
+    </form>
+  </div>
+
+  {% if result %}
+  <header class="text-center border-b pb-4 mt-4">
+    <h1 class="text-2xl font-bold">SmartGov School – GHPS Varthur</h1>
+    <h2 class="text-xl font-semibold mt-2">{{ result.title }}</h2>
+    <p>Class {{ selected.class_name }} · {{ selected.subject }} · {{ selected.chapter }}</p>
+  </header>
+  <p class="mt-4"><strong>Instructions:</strong> {{ result.instructions }}</p>
+  <ol class="mt-4 space-y-5 list-decimal list-inside">
+    {% for item in result.questions %}
+    <li class="break-inside-avoid">
+      <span>{{ item.question }}</span>
+      <div class="mt-3 border-b border-gray-400 h-8"></div>
+    </li>
+    {% endfor %}
+  </ol>
+  <section class="mt-8 pt-5 border-t">
+    <h2 class="text-xl font-bold">Answer Key</h2>
+    <ol class="mt-3 space-y-2 list-decimal list-inside">
+      {% for answer in result.answer_key %}
+      <li>{{ answer }}</li>
+      {% endfor %}
+    </ol>
+  </section>
+  <div class="mt-6 no-print">
+    <button type="button" onclick="window.print()" class="bg-gray-800 text-white px-5 py-2 rounded">Print</button>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

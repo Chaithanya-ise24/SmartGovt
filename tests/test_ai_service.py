@@ -215,6 +215,7 @@ class GeminiRequestRetryTests(unittest.TestCase):
                 "options": ["A", "B", "C", "D"],
                 "answer_index": 0,
                 "explanation": "Reason",
+                "source_page": 2,
             }
             for index in range(5)
         ]
@@ -257,7 +258,14 @@ class GeminiRequestRetryTests(unittest.TestCase):
                 image_result
             )
             self.assertEqual(
-                len(ai_service.generate_quiz("5", "Science", "Plants", "kn")),
+                len(ai_service.generate_quiz(
+                    "5",
+                    "Science",
+                    "Plants",
+                    "kn",
+                    "[Page 2]\nPlants use sunlight and water to make food. "
+                    "This process releases oxygen and supports healthy plant growth."
+                )),
                 5
             )
             self.assertEqual(

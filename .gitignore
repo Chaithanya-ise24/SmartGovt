@@ -5,5 +5,7 @@ __pycache__/
 school.db
 school.db-shm
 school.db-wal
+*.backup-library-metadata-*.sqlite
+*.backup-library-metadata-*.sqlite-*
 *.pyc
 tree.txt

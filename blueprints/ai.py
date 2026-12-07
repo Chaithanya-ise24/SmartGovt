@@ -1,4 +1,9 @@
 import time
+<<<<<<< HEAD
+=======
+import re
+from io import BytesIO
+>>>>>>> 6884cca4ffd0f8cdf254d11b0ebde1a700969711
 from collections import defaultdict, deque
 from io import BytesIO
 
@@ -6,10 +11,21 @@ from PIL import Image, UnidentifiedImageError
 from flask import (Blueprint, render_template, request, redirect, url_for,
                    flash, g, session, current_app, send_file, abort)
 
+<<<<<<< HEAD
 from auth_utils import role_required
 from models import db, DoubtLog
 from services.ai_service import AIError, chat_reply, demo_chat_reply, explain_image
 from services.store import add_chat, get_chat, clear_chat
+=======
+from auth_utils import role_required, teacher_required
+from models import db, DoubtLog, Resource
+from services.ai_service import (
+    AIError, chat_reply, demo_chat_reply, explain_image,
+    generate_summary, generate_worksheet, generate_flashcards
+)
+from services.rag import retrieve, retrieve_resource_chunks
+from services.store import get_chat, add_chat, clear_chat
+>>>>>>> 6884cca4ffd0f8cdf254d11b0ebde1a700969711
 
 bp = Blueprint("ai", __name__)
 
@@ -41,10 +57,52 @@ def _lang(value):
     return "kn" if value == "kn" else "en"
 
 
+<<<<<<< HEAD
 def _demo_notice(language):
     return ("DEMO MODE ಸಕ್ರಿಯವಾಗಿದೆ. ಇದು ಮಾದರಿ ಉತ್ತರ, ಲೈವ್ AI ಉತ್ತರ ಅಲ್ಲ."
             if language == "kn"
             else "DEMO MODE is enabled. This is a sample response, not live AI.")
+=======
+def _student_textbooks():
+    return (
+        Resource.query
+        .filter_by(class_name=g.user.class_name, category="Textbook")
+        .filter(Resource.subject.isnot(None), Resource.subject != "")
+        .order_by(Resource.subject, Resource.title, Resource.id)
+        .all()
+    )
+
+
+def _textbook_context(resource, class_name, query):
+    chunks = retrieve_resource_chunks(
+        resource.id,
+        class_name,
+        resource.subject,
+        chapter=resource.chapter,
+        query=query,
+        k=8
+    )
+    if not chunks:
+        return "", []
+    context = "\n\n".join(
+        "[Page {}]\n{}".format(chunk["page"], chunk["text"])
+        for chunk in chunks
+    )
+    context = context[:10000]
+    if len(re.sub(r"^\[Page\s+\d+\]\s*$", "", context, flags=re.MULTILINE).strip()) < 80:
+        return "", []
+    return context, chunks
+
+
+def _student_textbook(resource_id):
+    if resource_id is None:
+        return None
+    return Resource.query.filter_by(
+        id=resource_id,
+        class_name=g.user.class_name,
+        category="Textbook",
+    ).first_or_404()
+>>>>>>> 6884cca4ffd0f8cdf254d11b0ebde1a700969711
 
 
 def _chat_answer(history, message, language, subject=None, context=None):
@@ -72,6 +130,10 @@ def _looks_like_image(data, mimetype=None):
 @bp.route("/student/doubt", methods=["GET", "POST"])
 @role_required("student")
 def doubt():
+<<<<<<< HEAD
+=======
+    history = get_chat(g.user.id)
+>>>>>>> 6884cca4ffd0f8cdf254d11b0ebde1a700969711
     selected_language = _lang(session.get("doubt_language", "en"))
     selected_subject = session.get("doubt_subject", "")
 
@@ -93,6 +155,7 @@ def doubt():
             flash("You have asked many questions. Please try again later.", "error")
         else:
             try:
+<<<<<<< HEAD
                 history = get_chat(g.user.id, limit=10)
                 context = f"Student class: {g.user.class_name}"
                 try:
@@ -102,6 +165,16 @@ def doubt():
                     current_app.logger.warning("AI doubt chat failed, using demo: %s", exc)
                     answer, demo_mode = demo_chat_reply(message, language), True
                     flash("The AI service is busy. Showing a sample answer instead.", "warning")
+=======
+                context = retrieve(g.user.class_name, subject, message, k=3)
+                answer, demo_mode = _chat_answer(
+                    history,
+                    message,
+                    language,
+                    subject=subject or None,
+                    context=context
+                )
+>>>>>>> 6884cca4ffd0f8cdf254d11b0ebde1a700969711
                 if demo_mode:
                     flash(_demo_notice(language), "warning")
 
@@ -109,8 +182,25 @@ def doubt():
                     db.session.add(DoubtLog(student_id=g.user.id, subject=subject or None,
                                             topic=message[:60], question=message))
                     db.session.commit()
+<<<<<<< HEAD
                 add_chat(g.user.id, "user", message)
                 add_chat(g.user.id, "assistant", answer)
+=======
+                else:
+                    db.session.rollback()
+
+                add_chat(g.user.id, "user", message)
+                add_chat(g.user.id, "assistant", answer)
+                history = get_chat(g.user.id)
+
+            except AIError as exc:
+                db.session.rollback()
+                current_app.logger.warning("AI doubt chat rejected: %s", exc)
+                flash(
+                    "The external AI service is unavailable right now. Please try again later.",
+                    "error"
+                )
+>>>>>>> 6884cca4ffd0f8cdf254d11b0ebde1a700969711
             except Exception:
                 db.session.rollback()
                 current_app.logger.exception("AI doubt chat error")
@@ -167,6 +257,7 @@ def snap():
                     current_app.logger.exception("AI image error")
                     flash("Unable to process the image. Please try again.", "error")
 
+<<<<<<< HEAD
     return render_template("student/snap.html", result=result,
                            selected_language=selected_language)
 
@@ -188,3 +279,218 @@ def tts():
     except Exception:
         current_app.logger.exception("TTS failed")
         abort(502)
+=======
+    return render_template(
+        "student/snap.html",
+        result=result,
+        selected_language=selected_language
+    )
+
+
+@bp.route("/student/summary", methods=["GET", "POST"])
+@role_required("student")
+def summary():
+    generated = None
+    selected = {"subject": "", "chapter": "", "language": "en"}
+
+    if request.method == "POST":
+        subject = request.form.get("subject", "").strip()
+        chapter = request.form.get("chapter", "").strip()
+        language = _lang(request.form.get("language", "en"))
+        selected = {"subject": subject, "chapter": chapter, "language": language}
+
+        if not subject or subject not in SUBJECTS:
+            flash("Please select a supported subject.", "error")
+        elif not chapter or len(chapter) > 150:
+            flash("Please enter a valid chapter name.", "error")
+        elif _rate_limited(g.user.id):
+            flash("Too many AI requests. Please try again later.", "error")
+        else:
+            try:
+                context = retrieve(g.user.class_name, subject, chapter, k=3)
+                generated = generate_summary(
+                    g.user.class_name, subject, chapter, language, context
+                )
+                if not generated:
+                    flash("No summary could be generated.", "error")
+            except AIError as exc:
+                current_app.logger.warning("AI summary rejected: %s", exc)
+                flash("The summary service is unavailable. Please try again later.", "error")
+            except Exception:
+                current_app.logger.exception("AI summary generation error")
+                flash("The summary could not be generated. Please try again.", "error")
+
+    return render_template(
+        "student/summary.html",
+        generated=generated,
+        selected=selected,
+        subjects=SUBJECTS
+    )
+
+
+@bp.route("/teacher/worksheet", methods=["GET", "POST"])
+@teacher_required
+def worksheet():
+    result = None
+    selected = {"class_name": "", "subject": "", "chapter": "", "n_questions": 5, "language": "en"}
+
+    if request.method == "POST":
+        class_name = request.form.get("class_name", "").strip()
+        subject = request.form.get("subject", "").strip()
+        chapter = request.form.get("chapter", "").strip()
+        language = _lang(request.form.get("language", "en"))
+        try:
+            n_questions = int(request.form.get("n_questions", "5"))
+        except (TypeError, ValueError):
+            n_questions = 0
+        selected = {
+            "class_name": class_name,
+            "subject": subject,
+            "chapter": chapter,
+            "n_questions": n_questions,
+            "language": language
+        }
+
+        if class_name not in {"5", "6", "7"}:
+            flash("Please select a valid class.", "error")
+        elif not subject or len(subject) > 50:
+            flash("Please enter a valid subject.", "error")
+        elif not chapter or len(chapter) > 150:
+            flash("Please enter a valid chapter.", "error")
+        elif not 5 <= n_questions <= 15:
+            flash("Number of questions must be between 5 and 15.", "error")
+        elif _rate_limited(g.user.id):
+            flash("Too many AI requests. Please try again later.", "error")
+        else:
+            try:
+                context = retrieve(class_name, subject, chapter, k=3)
+                result = generate_worksheet(
+                    class_name, subject, chapter, n_questions, language, context
+                )
+            except AIError as exc:
+                current_app.logger.warning("AI worksheet rejected: %s", exc)
+                flash("The worksheet service is unavailable. Please try again later.", "error")
+            except Exception:
+                current_app.logger.exception("AI worksheet generation error")
+                flash("The worksheet could not be generated. Please try again.", "error")
+
+    return render_template(
+        "teacher/worksheet.html",
+        result=result,
+        selected=selected,
+        subjects=SUBJECTS
+    )
+
+
+@bp.route("/student/flashcards/ai", methods=["GET", "POST"])
+@role_required("student")
+def flashcards_ai():
+    cards = None
+    textbooks = _student_textbooks()
+    selected = {
+        "resource_id": request.args.get("resource_id", ""),
+        "subject": "",
+        "chapter": "",
+        "language": "en"
+    }
+    if request.method == "GET" and selected["resource_id"]:
+        try:
+            selected_resource = _student_textbook(int(selected["resource_id"]))
+            selected["resource_id"] = str(selected_resource.id)
+            selected["subject"] = selected_resource.subject or ""
+            selected["chapter"] = selected_resource.chapter or ""
+        except (TypeError, ValueError):
+            selected["resource_id"] = ""
+
+    if request.method == "POST":
+        raw_resource_id = request.form.get("resource_id", "").strip()
+        try:
+            resource_id = int(raw_resource_id)
+        except (TypeError, ValueError):
+            resource_id = None
+        chapter = request.form.get("chapter", "").strip()
+        language = _lang(request.form.get("language", "en"))
+        selected = {
+            "resource_id": raw_resource_id,
+            "subject": "",
+            "chapter": chapter,
+            "language": language
+        }
+
+        if resource_id is None:
+            flash("Please select a textbook.", "error")
+        else:
+            resource = _student_textbook(resource_id)
+            if not resource.subject or len(resource.subject) > 50:
+                flash("This textbook does not have a valid subject.", "error")
+            elif len(chapter) > 150 or (
+                resource.chapter and chapter != resource.chapter
+            ):
+                flash("Choose the chapter listed for this textbook.", "error")
+            elif _rate_limited(g.user.id):
+                flash("Too many AI requests. Please try again later.", "error")
+            else:
+                selected["resource_id"] = str(resource.id)
+                selected["subject"] = resource.subject
+                selected["chapter"] = resource.chapter or chapter
+                try:
+                    context, sources = _textbook_context(
+                        resource,
+                        g.user.class_name,
+                        resource.chapter or resource.title
+                    )
+                    if not context:
+                        flash(
+                            "This textbook has insufficient indexed text. Ask a teacher "
+                            "to re-index it or upload a text-based PDF.",
+                            "warning"
+                        )
+                    else:
+                        cards = generate_flashcards(
+                            g.user.class_name,
+                            resource.subject,
+                            resource.chapter or "General",
+                            language,
+                            context
+                        )
+                        allowed_pages = {source["page"] for source in sources}
+                        if any(card["source_page"] not in allowed_pages for card in cards):
+                            raise AIError(
+                                "Gemini returned a flashcard without a valid textbook page reference."
+                            )
+                        for card in cards:
+                            page = card.pop("source_page")
+                            card.update({
+                                "subject": resource.subject,
+                                "chapter": resource.chapter or "General",
+                                "source_title": resource.title,
+                                "source_page": page
+                            })
+                except AIError as exc:
+                    cards = None
+                    current_app.logger.warning("AI flashcards rejected: %s", exc)
+                    if current_app.config.get("AI_DEMO_MODE", False):
+                        flash(
+                            "Live Gemini is disabled in demo mode. No sample flashcards "
+                            "were returned.",
+                            "warning"
+                        )
+                    else:
+                        flash(
+                            "Flashcards could not be generated from this textbook. "
+                            "Please try again later.",
+                            "error"
+                        )
+                except Exception:
+                    cards = None
+                    current_app.logger.exception("AI flashcard generation error")
+                    flash("The flashcards could not be generated. Please try again.", "error")
+
+    return render_template(
+        "student/flashcards_ai.html",
+        cards=cards,
+        selected=selected,
+        textbooks=textbooks,
+        subjects=sorted({resource.subject for resource in textbooks if resource.subject})
+    )
+>>>>>>> 6884cca4ffd0f8cdf254d11b0ebde1a700969711

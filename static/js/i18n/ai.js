@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 if (typeof window.registerTranslations === "function") {
   window.registerTranslations({
     en: {
@@ -54,3 +55,47 @@ if (typeof window.registerTranslations === "function") {
     }
   });
 }
+=======
+window.AI_I18N = {
+  en: {
+    "student_summary": "Student Summary",
+    "generate_summary": "Generate Summary",
+    "subject": "Subject",
+    "chapter": "Chapter",
+    "language": "Language",
+    "read_aloud": "Read Aloud",
+    "teacher_worksheet": "Teacher Worksheet",
+    "number_of_questions": "Number of Questions",
+    "generate_worksheet": "Generate Worksheet",
+    "answer_key": "Answer Key",
+    "print": "Print",
+    "ai_flashcards": "AI Flashcards",
+    "flip_card": "Flip Card",
+    "next": "Next",
+    "previous": "Previous",
+    "loading": "Loading",
+    "error": "An error occurred. Please try again.",
+    "empty_context": "No matching textbook content was found."
+  },
+  kn: {
+    "student_summary": "ವಿದ್ಯಾರ್ಥಿ ಸಾರಾಂಶ",
+    "generate_summary": "ಸಾರಾಂಶ ರಚಿಸಿ",
+    "subject": "ವಿಷಯ",
+    "chapter": "ಅಧ್ಯಾಯ",
+    "language": "ಭಾಷೆ",
+    "read_aloud": "ಜೋರಾಗಿ ಓದಿ",
+    "teacher_worksheet": "ಶಿಕ್ಷಕ ಕಾರ್ಯ ಪತ್ರಿಕೆ",
+    "number_of_questions": "ಪ್ರಶ್ನೆಗಳ ಸಂಖ್ಯೆ",
+    "generate_worksheet": "ಕಾರ್ಯ ಪತ್ರಿಕೆ ರಚಿಸಿ",
+    "answer_key": "ಉತ್ತರ ಕೀ",
+    "print": "ಮುದ್ರಿಸಿ",
+    "ai_flashcards": "AI ಫ್ಲ್ಯಾಷ್ ಕಾರ್ಡ್ಗಳು",
+    "flip_card": "ಕಾರ್ಡ್ ತಿರುಗಿಸಿ",
+    "next": "ಮುಂದೆ",
+    "previous": "ಹಿಂದೆ",
+    "loading": "ಲೋಡ್ ಆಗುತ್ತಿದೆ",
+    "error": "ದೋಷ ಸಂಭವಿಸಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "empty_context": "ಪಠ್ಯಪುಸ್ತಕದಲ್ಲಿ ಹೊಂದುವ ವಿಷಯ ಕಂಡುಬಂದಿಲ್ಲ."
+  }
+};
+>>>>>>> 6884cca4ffd0f8cdf254d11b0ebde1a700969711
