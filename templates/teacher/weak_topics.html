@@ -1,0 +1,63 @@
+
+{% extends "base.html" %}
+
+{% block main_class %}max-w-5xl{% endblock %}
+
+{% block content %}
+<div class="mt-4 space-y-6">
+
+  <div class="flex flex-wrap justify-between items-center gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-sky-800">📉 Weak Topic Analysis</h1>
+      <p class="text-sm text-gray-500 mt-1">
+        Chapters ranked by average quiz performance.
+      </p>
+    </div>
+
+    <a href="{{ url_for('dashboards.analytics') }}"
+       class="text-sky-700 underline text-sm">← Back to Analytics</a>
+  </div>
+
+  <div class="bg-white rounded-xl shadow overflow-x-auto">
+    <table class="w-full text-sm text-left">
+      <thead class="bg-sky-50 text-sky-800">
+        <tr>
+          <th class="p-3">Subject</th>
+          <th class="p-3">Chapter</th>
+          <th class="p-3">Attempts</th>
+          <th class="p-3">Average Score</th>
+          <th class="p-3">Performance</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {% for t in topics %}
+        <tr class="border-t">
+          <td class="p-3">{{ t.subject }}</td>
+          <td class="p-3 font-medium">{{ t.chapter }}</td>
+          <td class="p-3">{{ t.attempts }}</td>
+          <td class="p-3 font-semibold
+            {% if t.avg < 40 %}text-red-600
+            {% elif t.avg < 60 %}text-amber-600
+            {% else %}text-green-600{% endif %}">
+            {{ t.avg }}%
+          </td>
+          <td class="p-3">
+            <progress class="w-full h-2" value="{{ t.avg }}" max="100"
+                      aria-label="{{ t.chapter }} average score"></progress>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" class="p-6 text-center text-gray-500">
+            No weak-topic data available yet.
+            At least 3 quiz attempts per chapter are required.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+{% endblock %}

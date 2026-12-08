@@ -1,0 +1,72 @@
+
+{% extends "base.html" %}
+
+{% block main_class %}max-w-6xl{% endblock %}
+
+{% block content %}
+<div class="mt-4 space-y-6">
+
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-sky-800">👩‍🎓 Class {{ selected_class }} Students</h1>
+      <p class="text-sm text-gray-500 mt-1">View student performance and learning activity.</p>
+    </div>
+
+    <a href="{{ url_for('dashboards.analytics') }}"
+       class="text-sky-700 underline text-sm">← Back to Analytics</a>
+  </div>
+
+  <div class="flex flex-wrap gap-2">
+    {% for c in ["5", "6", "7"] %}
+    <a href="{{ url_for('dashboards.teacher_students', **{'class': c}) }}"
+       class="px-4 py-2 rounded-lg border font-semibold
+       {% if selected_class == c %}bg-sky-700 text-white border-sky-700
+       {% else %}bg-white text-sky-700 border-sky-200{% endif %}">
+      Class {{ c }}
+    </a>
+    {% endfor %}
+  </div>
+
+  <div class="bg-white rounded-xl shadow overflow-x-auto">
+    <table class="w-full text-sm text-left">
+      <thead class="bg-sky-50 text-sky-800">
+        <tr>
+          <th class="p-3">Roll No.</th>
+          <th class="p-3">Student Name</th>
+          <th class="p-3">Stars</th>
+          <th class="p-3">Quizzes</th>
+          <th class="p-3">Average</th>
+          <th class="p-3">Last Active</th>
+          <th class="p-3">Details</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {% for row in students %}
+        <tr class="border-t hover:bg-gray-50">
+          <td class="p-3">{{ row.user.roll_no if row.user.roll_no is not none else "-" }}</td>
+          <td class="p-3 font-medium">{{ row.user.name }}</td>
+          <td class="p-3">⭐ {{ row.user.total_stars or 0 }}</td>
+          <td class="p-3">{{ row.quizzes }}</td>
+          <td class="p-3">{{ row.avg }}%</td>
+          <td class="p-3">
+            {{ row.user.last_active.strftime("%d %b %Y") if row.user.last_active else "Never" }}
+          </td>
+          <td class="p-3">
+            <a href="{{ url_for('dashboards.teacher_student_detail', uid=row.user.id) }}"
+               class="text-sky-700 underline">View</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="p-6 text-center text-gray-500">
+            No active students found in this class.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+{% endblock %}
