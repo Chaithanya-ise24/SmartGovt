@@ -1,4 +1,4 @@
-```html
+
 {% extends "base.html" %}
 
 {% block main_class %}max-w-3xl{% endblock %}
@@ -6,7 +6,7 @@
 {% block content %}
 <div class="bg-white rounded-2xl shadow-lg p-6 mt-6">
 
-<a href="{{ url_for('auth.student_home') }}"
+    <a href="{{ url_for('auth.student_home') }}"
        class="text-sky-600 font-semibold">
         ← Back to Dashboard
     </a>
@@ -54,8 +54,10 @@
 
         <button type="submit"
                 class="bg-sky-600 hover:bg-sky-700 text-white px-6 py-3 rounded-lg font-semibold">
-            Explain Image
+            <span class="btn-text">Explain Image</span>
+            <span class="btn-loading hidden">Thinking...</span>
         </button>
+
     </form>
 
     {% if result %}
@@ -88,5 +90,19 @@
     {% endif %}
 
 </div>
+
+<script>
+document.querySelectorAll('form').forEach(function(form) {
+    form.addEventListener('submit', function() {
+        const button = form.querySelector('button[type="submit"]');
+
+        if (button && button.querySelector('.btn-loading')) {
+            button.disabled = true;
+            button.querySelector('.btn-text').classList.add('hidden');
+            button.querySelector('.btn-loading').classList.remove('hidden');
+        }
+    });
+});
+</script>
+
 {% endblock %}
-```

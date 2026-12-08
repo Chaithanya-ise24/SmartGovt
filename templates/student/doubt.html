@@ -65,7 +65,11 @@
       </select>
     </div>
 
-    <button type="submit" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 rounded-xl">Ask AI 💡</button>
+<button type="submit"
+  class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 rounded-xl">
+  <span class="btn-text">Ask AI 💡</span>
+  <span class="btn-loading hidden">Thinking...</span>
+</button>
   </form>
 
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
@@ -106,5 +110,16 @@
       form.requestSubmit();
     };
   })();
+const doubtForm = document.querySelector('form');
+if (doubtForm) {
+  doubtForm.addEventListener('submit', function () {
+    const button = doubtForm.querySelector('button[type="submit"]');
+    if (button) {
+      button.disabled = true;
+      button.querySelector('.btn-text').classList.add('hidden');
+      button.querySelector('.btn-loading').classList.remove('hidden');
+    }
+  });
+}
 </script>
 {% endblock %}
