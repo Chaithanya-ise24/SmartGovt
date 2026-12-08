@@ -100,10 +100,22 @@ def quiz():
             "quiz_questions.html",
             questions=display,
             subject=subject,
-            chapter=chapter
+            chapter=chapter,
+            language=language
         )
 
-    return render_template("quiz.html")
+    return render_template(
+        "quiz.html",
+        subjects=SUBJECTS,
+        chapters=[
+            "Introduction",
+            "Chapter 1",
+            "Chapter 2",
+            "Chapter 3",
+            "Chapter 4",
+            "Chapter 5"
+        ]
+    )
 
 
 # --------------------------------------------------

@@ -25,20 +25,40 @@
 
         {% for q in questions %}
         {% set question_number = loop.index %}
+
         <div class="border rounded-xl p-5 mt-6">
 
-            <h2 class="font-bold text-lg">
-                Question {{ loop.index }}: {{ q.question }}
+            <h2 class="font-bold text-lg" id="question-{{ question_number }}">
+                Question {{ question_number }}: {{ q.question }}
             </h2>
+
+            <div class="flex flex-wrap gap-3 mt-3">
+
+                <button type="button"
+                        onclick="readQuestion({{ question_number }})"
+                        class="bg-sky-100 hover:bg-sky-200 text-sky-800 px-4 py-2 rounded-lg font-semibold">
+                    🔊 Read Aloud
+                </button>
+
+                <button type="button"
+                        onclick="stopSpeaking()"
+                        class="bg-gray-100 hover:bg-gray-200 text-gray-800 px-4 py-2 rounded-lg font-semibold">
+                    ⏹ Stop
+                </button>
+
+            </div>
 
             <div class="mt-4 space-y-3">
                 {% for option in q.options %}
                 <label class="block border rounded-lg p-3 cursor-pointer hover:bg-sky-50">
+
                     <input type="radio"
                            name="q{{ question_number }}"
                            value="{{ loop.index0 }}"
                            required>
+
                     {{ option }}
+
                 </label>
                 {% endfor %}
             </div>
@@ -54,5 +74,33 @@
     </form>
 
 </div>
+
+<script src="{{ url_for('static', filename='js/speech.js') }}"></script>
+
+<script>
+function readQuestion(number) {
+
+    const question = document.getElementById('question-' + number);
+
+    if (!question) return;
+
+    const card = question.closest('.border');
+
+    const options = card.querySelectorAll('input[type="radio"]');
+
+    let text = question.innerText + '. ';
+
+    options.forEach(function(option) {
+        const label = option.closest('label');
+
+        if (label) {
+            text += label.innerText.trim() + '. ';
+        }
+    });
+
+const language = {{ language | default('en') | tojson }};
+    speak(text, language === 'kn' ? 'kn-IN' : 'en-IN');
+}
+</script>
 
 {% endblock %}
