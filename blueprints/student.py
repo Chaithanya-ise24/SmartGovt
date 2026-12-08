@@ -160,6 +160,11 @@ def submit_quiz():
 # STUDENT PROGRESS
 # --------------------------------------------------
 
+
+# --------------------------------------------------
+# STUDENT PROGRESS
+# --------------------------------------------------
+
 @bp.route("/student/progress")
 @role_required("student")
 def progress():
@@ -171,6 +176,7 @@ def progress():
         .all()
     )
 
+    # Overall statistics
     total_score = sum(r.score for r in history)
     total_questions = sum(r.total for r in history)
 
@@ -179,7 +185,13 @@ def progress():
         if total_questions else 0
     )
 
+    quiz_count = len(history)
+
+    # Achievement badges
     badges = []
+
+    if quiz_count >= 1:
+        badges.append("First Steps")
 
     if any(
         r.subject and r.subject.lower() == "science"
@@ -193,13 +205,59 @@ def progress():
     ):
         badges.append("Quiz Master")
 
+    if quiz_count >= 5:
+        badges.append("Consistent Learner")
+
+    if (g.user.total_stars or 0) >= 50:
+        badges.append("Star Collector")
+
+    # Recent quiz performance (latest 10, oldest first)
+    recent_quizzes = list(reversed(history[:10]))
+
+    chart_labels = [
+        r.taken_at.strftime("%d %b")
+        for r in recent_quizzes
+    ]
+
+    chart_scores = [
+        round(r.score / r.total * 100) if r.total else 0
+        for r in recent_quizzes
+    ]
+
+    # Subject-wise performance
+    subject_totals = {}
+
+    for quiz in history:
+        subject = quiz.subject or "Other"
+
+        if subject not in subject_totals:
+            subject_totals[subject] = {
+                "score": 0,
+                "total": 0
+            }
+
+        subject_totals[subject]["score"] += quiz.score
+        subject_totals[subject]["total"] += quiz.total
+
+    subject_labels = list(subject_totals.keys())
+
+    subject_scores = [
+        round(data["score"] / data["total"] * 100)
+        if data["total"] else 0
+        for data in subject_totals.values()
+    ]
+
     return render_template(
         "student/progress.html",
-        quiz_count=len(history),
+        quiz_count=quiz_count,
         average_score=average,
         streak=compute_streak(g.user.id),
         badges=badges,
-        quiz_history=history
+        quiz_history=history,
+        chart_labels=chart_labels,
+        chart_scores=chart_scores,
+        subject_labels=subject_labels,
+        subject_scores=subject_scores
     )
 
 
