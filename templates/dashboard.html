@@ -1,76 +1,143 @@
+
 {% extends "base.html" %}
 {% block main_class %}{{ 'max-w-4xl' if g.user and g.user.role == 'student' else 'max-w-2xl' }}{% endblock %}
 
 {% block content %}
   {% if g.user and g.user.role == 'student' %}
+
     {% include "student/home_content.html" %}
 
   {% elif g.user and g.user.role == 'teacher' %}
-    <div class="bg-white rounded-2xl shadow p-6 mt-6 space-y-5">
+
+    <div class="bg-white rounded-2xl shadow p-4 sm:p-6 mt-4 sm:mt-6 space-y-5">
+
       <div>
-        <h1 class="text-2xl font-bold text-sky-700">👩‍🏫 Teacher Dashboard</h1>
-        <p class="text-gray-600 mt-1">Welcome, {{ g.user.name }}. Upload textbooks, notes and worksheets for Classes 5–7.</p>
+        <h1 class="text-xl sm:text-2xl font-bold text-sky-700">
+          👩‍🏫 Teacher Dashboard
+        </h1>
+        <p class="text-sm sm:text-base text-gray-600 mt-1">
+          Welcome, {{ g.user.name }}. Upload textbooks, notes and worksheets for Classes 5–7.
+        </p>
       </div>
+
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <a href="{{ url_for('library.documents') }}" class="bg-sky-50 border border-sky-200 p-5 rounded-xl hover:shadow-md block">
+
+        <a href="{{ url_for('library.documents') }}"
+           class="bg-sky-50 border border-sky-200 p-4 sm:p-5 rounded-xl hover:shadow-md block">
           <div class="text-3xl">📂</div>
           <h2 class="font-bold text-lg text-sky-800 mt-2">Manage Documents</h2>
-          <p class="text-sm text-gray-600 mt-1">Upload new PDFs or remove old files.</p>
+          <p class="text-sm text-gray-600 mt-1">
+            Upload new PDFs or remove old files.
+          </p>
         </a>
-        <a href="{{ url_for('dashboards.analytics') }}" class="bg-purple-50 border border-purple-200 p-5 rounded-xl hover:shadow-md block">
+
+        <a href="{{ url_for('dashboards.analytics') }}"
+           class="bg-purple-50 border border-purple-200 p-4 sm:p-5 rounded-xl hover:shadow-md block">
           <div class="text-3xl">📊</div>
           <h2 class="font-bold text-lg text-purple-800 mt-2">Class Analytics</h2>
-          <p class="text-sm text-gray-600 mt-1">Scores, doubts and top students.</p>
+          <p class="text-sm text-gray-600 mt-1">
+            Scores, doubts and top students.
+          </p>
         </a>
-        <a href="{{ url_for('auth.change_password') }}" class="bg-amber-50 border border-amber-200 p-5 rounded-xl hover:shadow-md block">
+
+        <a href="{{ url_for('auth.change_password') }}"
+           class="bg-amber-50 border border-amber-200 p-4 sm:p-5 rounded-xl hover:shadow-md block">
           <div class="text-3xl">🔑</div>
           <h2 class="font-bold text-lg text-amber-800 mt-2">Change Password</h2>
-          <p class="text-sm text-gray-600 mt-1">Update your login password.</p>
+          <p class="text-sm text-gray-600 mt-1">
+            Update your login password.
+          </p>
         </a>
-        <div class="bg-gray-50 border border-dashed border-gray-300 p-5 rounded-xl opacity-75">
+
+        <div class="bg-gray-50 border border-dashed border-gray-300 p-4 sm:p-5 rounded-xl opacity-75">
           <div class="text-3xl">👀</div>
-          <h2 class="font-bold text-lg text-gray-600 mt-2">Student View <span class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Coming soon</span></h2>
-          <p class="text-sm text-gray-500 mt-1">Preview the app as your students see it.</p>
+          <h2 class="font-bold text-lg text-gray-600 mt-2">
+            Student View
+            <span class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">
+              Coming soon
+            </span>
+          </h2>
+          <p class="text-sm text-gray-500 mt-1">
+            Preview the app as your students see it.
+          </p>
         </div>
+
       </div>
     </div>
 
   {% elif g.user and g.user.role == 'admin' %}
-    <div class="bg-white rounded-2xl shadow p-6 mt-6 space-y-5">
+
+    <div class="bg-white rounded-2xl shadow p-4 sm:p-6 mt-4 sm:mt-6 space-y-5">
+
       <div>
-        <h1 class="text-2xl font-bold text-sky-700">🏫 Headmaster Dashboard</h1>
-        <p class="text-gray-600 mt-1">Welcome, {{ g.user.name }}. Manage accounts, CSV imports and library content.</p>
+        <h1 class="text-xl sm:text-2xl font-bold text-sky-700">
+          🏫 Headmaster Dashboard
+        </h1>
+        <p class="text-sm sm:text-base text-gray-600 mt-1">
+          Welcome, {{ g.user.name }}. Manage accounts, CSV imports and library content.
+        </p>
       </div>
+
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <a href="{{ url_for('admin.admin_users') }}" class="bg-sky-50 border border-sky-200 p-5 rounded-xl hover:shadow-md block">
+
+        <a href="{{ url_for('admin.admin_users') }}"
+           class="bg-sky-50 border border-sky-200 p-4 sm:p-5 rounded-xl hover:shadow-md block">
           <div class="text-3xl">👥</div>
           <h2 class="font-bold text-lg text-sky-800 mt-2">Manage Users</h2>
-          <p class="text-sm text-gray-600 mt-1">Add students and teachers, CSV import, PIN resets.</p>
+          <p class="text-sm text-gray-600 mt-1">
+            Add students and teachers, CSV import, PIN resets.
+          </p>
         </a>
-        <a href="{{ url_for('library.documents') }}" class="bg-emerald-50 border border-emerald-200 p-5 rounded-xl hover:shadow-md block">
+
+        <a href="{{ url_for('library.documents') }}"
+           class="bg-emerald-50 border border-emerald-200 p-4 sm:p-5 rounded-xl hover:shadow-md block">
           <div class="text-3xl">📚</div>
           <h2 class="font-bold text-lg text-emerald-800 mt-2">Digital Library</h2>
-          <p class="text-sm text-gray-600 mt-1">Upload or remove PDFs for all classes.</p>
+          <p class="text-sm text-gray-600 mt-1">
+            Upload or remove PDFs for all classes.
+          </p>
         </a>
-        <a href="{{ url_for('dashboards.analytics') }}" class="bg-purple-50 border border-purple-200 p-5 rounded-xl hover:shadow-md block">
+
+        <a href="{{ url_for('dashboards.analytics') }}"
+           class="bg-purple-50 border border-purple-200 p-4 sm:p-5 rounded-xl hover:shadow-md block">
           <div class="text-3xl">📊</div>
           <h2 class="font-bold text-lg text-purple-800 mt-2">Class Analytics</h2>
-          <p class="text-sm text-gray-600 mt-1">Scores, doubts and top students.</p>
+          <p class="text-sm text-gray-600 mt-1">
+            Scores, doubts and top students.
+          </p>
         </a>
-        <div class="bg-gray-50 border border-dashed border-gray-300 p-5 rounded-xl opacity-75">
+
+        <div class="bg-gray-50 border border-dashed border-gray-300 p-4 sm:p-5 rounded-xl opacity-75">
           <div class="text-3xl">🛡️</div>
-          <h2 class="font-bold text-lg text-gray-600 mt-2">School Overview <span class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Coming soon</span></h2>
-          <p class="text-sm text-gray-500 mt-1">Whole-school charts and content oversight.</p>
+          <h2 class="font-bold text-lg text-gray-600 mt-2">
+            School Overview
+            <span class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">
+              Coming soon
+            </span>
+          </h2>
+          <p class="text-sm text-gray-500 mt-1">
+            Whole-school charts and content oversight.
+          </p>
         </div>
+
       </div>
     </div>
 
   {% else %}
-    <div class="bg-white rounded-xl shadow p-6 mt-6">
-      <h1 class="text-xl font-bold text-red-600">{{ title or "Access Denied" }}</h1>
-      <p class="text-gray-600 mt-2">You do not have permission to view this page.</p>
+
+    <div class="bg-white rounded-xl shadow p-4 sm:p-6 mt-4 sm:mt-6">
+      <h1 class="text-xl font-bold text-red-600">
+        {{ title or "Access Denied" }}
+      </h1>
+      <p class="text-gray-600 mt-2">
+        You do not have permission to view this page.
+      </p>
     </div>
+
   {% endif %}
 
-  {% if g.user %}{% include "_coming_soon_strip.html" %}{% endif %}
+  {% if g.user %}
+    {% include "_coming_soon_strip.html" %}
+  {% endif %}
+
 {% endblock %}

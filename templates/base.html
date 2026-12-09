@@ -17,75 +17,87 @@
 <body class="bg-sky-50 min-h-screen">
 
   <!-- Navigation Bar -->
-  <nav class="bg-sky-600 text-white p-4 flex flex-wrap gap-3 justify-between items-center">
 
-    <div class="flex flex-wrap gap-4 items-center">
+  <!-- Navigation Bar -->
+  <nav class="bg-sky-600 text-white px-4 py-3 shadow-md">
 
-      <span class="font-bold text-lg">
-        🏫 SmartGov School – GHPS Varthur
-      </span>
+    <div class="max-w-7xl mx-auto flex flex-col gap-3">
 
-      {% if g.user %}
+      <!-- School Name and User Information -->
+      <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
 
-        {% block nav_links %}
-
-          {% if g.user.role == 'student' %}
-
-            <a class="underline" href="{{ url_for('auth.student_home') }}">Home</a>
-            <a class="underline" href="{{ url_for('library.library') }}">Library</a>
-            <a class="underline" href="{{ url_for('ai.doubt') }}">Doubt</a>
-            <a class="underline" href="{{ url_for('ai.snap') }}">Snap</a>
-            <a class="underline" href="{{ url_for('student.quiz') }}">Quiz</a>
-            <a class="underline" href="{{ url_for('student.progress') }}">Progress</a>
-
-          {% elif g.user.role == 'teacher' %}
-
-            <a class="underline" href="{{ url_for('auth.teacher_home') }}">Home</a>
-            <a class="underline" href="{{ url_for('library.documents') }}">Documents</a>
-            <a class="underline" href="{{ url_for('dashboards.analytics') }}">Analytics</a>
-
-          {% elif g.user.role == 'admin' %}
-
-            <a class="underline" href="{{ url_for('auth.admin_home') }}">Home</a>
-            <a class="underline" href="{{ url_for('admin.admin_users') }}">Users</a>
-            <a class="underline" href="{{ url_for('library.documents') }}">Documents</a>
-            <a class="underline" href="{{ url_for('dashboards.analytics') }}">Analytics</a>
-
-          {% endif %}
-
-          <a class="underline" href="{{ url_for('dashboards.coming_soon') }}">
-            🚧 Coming soon
-          </a>
-
-        {% endblock %}
-
-      {% endif %}
-
-    </div>
-
-    <!-- User Information -->
-    <div class="flex gap-3 items-center">
-
-      <button disabled
-              title="Coming soon"
-              class="bg-white/10 text-white/60 px-2 py-1 rounded text-sm cursor-not-allowed">
-        ಕನ್ನಡ / EN
-      </button>
-
-      {% if g.user %}
-
-        <span>
-          {{ g.user.name }} ({{ g.user.role }}) ·
-          <a class="underline" href="{{ url_for('auth.logout') }}">
-            Logout
-          </a>
+        <span class="font-bold text-base sm:text-lg">
+          🏫 SmartGov School – GHPS Varthur
         </span>
 
+        {% if g.user %}
+          <div class="flex flex-wrap items-center gap-2 text-sm">
+            <span class="break-words">{{ g.user.name }} ({{ g.user.role }})</span>
+            <span aria-hidden="true">·</span>
+            <a class="underline rounded px-2 py-1 hover:bg-white/10"
+               href="{{ url_for('auth.logout') }}">
+              Logout
+            </a>
+          </div>
+        {% endif %}
+
+      </div>
+
+      {% if g.user %}
+
+        <!-- Navigation Links -->
+        <div class="flex flex-wrap items-center gap-2 border-t border-white/20 pt-3">
+
+          {% block nav_links %}
+
+            {% if g.user.role == 'student' %}
+
+              <a class="rounded-lg px-3 py-2 text-sm hover:bg-white/15" href="{{ url_for('auth.student_home') }}">Home</a>
+              <a class="rounded-lg px-3 py-2 text-sm hover:bg-white/15" href="{{ url_for('library.library') }}">Library</a>
+              <a class="rounded-lg px-3 py-2 text-sm hover:bg-white/15" href="{{ url_for('ai.doubt') }}">Doubt</a>
+              <a class="rounded-lg px-3 py-2 text-sm hover:bg-white/15" href="{{ url_for('ai.snap') }}">Snap</a>
+              <a class="rounded-lg px-3 py-2 text-sm hover:bg-white/15" href="{{ url_for('student.quiz') }}">Quiz</a>
+              <a class="rounded-lg px-3 py-2 text-sm hover:bg-white/15" href="{{ url_for('student.progress') }}">Progress</a>
+
+            {% elif g.user.role == 'teacher' %}
+
+              <a class="rounded-lg px-3 py-2 text-sm hover:bg-white/15" href="{{ url_for('auth.teacher_home') }}">Home</a>
+              <a class="rounded-lg px-3 py-2 text-sm hover:bg-white/15" href="{{ url_for('library.documents') }}">Documents</a>
+              <a class="rounded-lg px-3 py-2 text-sm hover:bg-white/15" href="{{ url_for('dashboards.analytics') }}">Analytics</a>
+
+            {% elif g.user.role == 'admin' %}
+
+              <a class="rounded-lg px-3 py-2 text-sm hover:bg-white/15" href="{{ url_for('auth.admin_home') }}">Home</a>
+              <a class="rounded-lg px-3 py-2 text-sm hover:bg-white/15" href="{{ url_for('admin.admin_users') }}">Users</a>
+              <a class="rounded-lg px-3 py-2 text-sm hover:bg-white/15" href="{{ url_for('library.documents') }}">Documents</a>
+              <a class="rounded-lg px-3 py-2 text-sm hover:bg-white/15" href="{{ url_for('dashboards.analytics') }}">Analytics</a>
+
+            {% endif %}
+
+            <a class="rounded-lg px-3 py-2 text-sm bg-white/10 hover:bg-white/20"
+               href="{{ url_for('dashboards.coming_soon') }}">
+              🚧 Coming soon
+            </a>
+
+          {% endblock %}
+
+        </div>
+
       {% endif %}
+
+      <!-- Language Button -->
+      <div class="flex justify-end">
+        <button disabled
+                title="Coming soon"
+                class="bg-white/10 text-white/60 px-3 py-2 rounded-lg text-sm cursor-not-allowed">
+          ಕನ್ನಡ / EN
+        </button>
+      </div>
 
     </div>
 
   </nav>
+
 
   <!-- Main Content -->
   <main class="{% block main_class %}max-w-md{% endblock %} mx-auto p-4">
