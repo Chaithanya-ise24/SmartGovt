@@ -5,17 +5,17 @@
     <div class="bg-white rounded-2xl shadow p-4 sm:p-6">
 
         <h1 class="text-2xl sm:text-3xl font-bold text-sky-700">
-            Hello, {{ g.user.name }}! 👋
+            <span data-i18n="hello">Hello,</span> {{ g.user.name }}! 👋
         </h1>
 
         <p class="text-gray-600 mt-2 text-sm sm:text-base">
-            Welcome to your SmartGov learning dashboard.
-            Let's learn something new today!
+            <span data-i18n="welcome">Welcome to your SmartGov learning dashboard.</span>
+            <span data-i18n="learn_today">Let's learn something new today!</span>
         </p>
 
         <p class="text-sm text-gray-500 mt-2">
-            Class {{ g.user.class_name }} |
-            Roll Number {{ g.user.roll_no }}
+            <span data-i18n="class">Class</span> {{ g.user.class_name }} |
+            <span data-i18n="roll_number">Roll Number</span> {{ g.user.roll_no }}
         </p>
 
     </div>
@@ -31,7 +31,7 @@
                 {{ g.user.total_stars }}
             </h2>
 
-            <p class="text-sm sm:text-base text-gray-700 font-semibold">
+            <p data-i18n="total_stars" class="text-sm sm:text-base text-gray-700 font-semibold">
                 Total Stars
             </p>
 
@@ -45,7 +45,7 @@
                 {{ streak|default(0) }}
             </h2>
 
-            <p class="text-sm sm:text-base text-gray-700 font-semibold">
+            <p data-i18n="daily_streak" class="text-sm sm:text-base text-gray-700 font-semibold">
                 Daily Streak
             </p>
 
@@ -56,7 +56,7 @@
     <!-- Learning Features -->
     <div>
 
-        <h2 class="text-xl sm:text-2xl font-bold text-gray-800 mb-4">
+        <h2 data-i18n="what_to_learn" class="text-xl sm:text-2xl font-bold text-gray-800 mb-4">
             What would you like to learn today?
         </h2>
 
@@ -68,9 +68,9 @@
 
                 <div class="text-4xl">📚</div>
 
-                <h3 class="font-bold text-lg mt-3">Library</h3>
+                <h3 data-i18n="library" class="font-bold text-lg mt-3">Library</h3>
 
-                <p class="text-sm text-gray-600">
+                <p data-i18n="books_notes" class="text-sm text-gray-600">
                     Books and notes
                 </p>
 
@@ -82,9 +82,9 @@
 
                 <div class="text-4xl">💡</div>
 
-                <h3 class="font-bold text-lg mt-3">Ask a Doubt</h3>
+                <h3 data-i18n="ask_doubt" class="font-bold text-lg mt-3">Ask a Doubt</h3>
 
-                <p class="text-sm text-gray-600">
+                <p data-i18n="questions_answered" class="text-sm text-gray-600">
                     Get your questions answered
                 </p>
 
@@ -96,9 +96,9 @@
 
                 <div class="text-4xl">📸</div>
 
-                <h3 class="font-bold text-lg mt-3">Snap & Learn</h3>
+                <h3 data-i18n="snap_learn" class="font-bold text-lg mt-3">Snap & Learn</h3>
 
-                <p class="text-sm text-gray-600">
+                <p data-i18n="pictures" class="text-sm text-gray-600">
                     Learn from pictures
                 </p>
 
@@ -110,9 +110,9 @@
 
                 <div class="text-4xl">📝</div>
 
-                <h3 class="font-bold text-lg mt-3">Quiz</h3>
+                <h3 data-i18n="quiz" class="font-bold text-lg mt-3">Quiz</h3>
 
-                <p class="text-sm text-gray-600">
+                <p data-i18n="test_knowledge" class="text-sm text-gray-600">
                     Test your knowledge
                 </p>
 
@@ -124,9 +124,9 @@
 
                 <div class="text-4xl">🃏</div>
 
-                <h3 class="font-bold text-lg mt-3">Flashcards</h3>
+                <h3 data-i18n="flashcards" class="font-bold text-lg mt-3">Flashcards</h3>
 
-                <p class="text-sm text-gray-600">
+                <p data-i18n="revise_topics" class="text-sm text-gray-600">
                     Revise important topics
                 </p>
 
@@ -138,9 +138,9 @@
 
                 <div class="text-4xl">📊</div>
 
-                <h3 class="font-bold text-lg mt-3">My Progress</h3>
+                <h3 data-i18n="my_progress" class="font-bold text-lg mt-3">My Progress</h3>
 
-                <p class="text-sm text-gray-600">
+                <p data-i18n="track_learning" class="text-sm text-gray-600">
                     Track your learning
                 </p>
 
@@ -152,9 +152,9 @@
 
                 <div class="text-4xl">🏆</div>
 
-                <h3 class="font-bold text-lg mt-3">Leaderboard</h3>
+                <h3 data-i18n="leaderboard" class="font-bold text-lg mt-3">Leaderboard</h3>
 
-                <p class="text-sm text-gray-600">
+                <p data-i18n="compare_achievements" class="text-sm text-gray-600">
                     Compare your achievements
                 </p>
 
