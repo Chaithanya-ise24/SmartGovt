@@ -1,0 +1,186 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="max-w-4xl mx-auto space-y-6">
+
+    <!-- Page Heading -->
+    <div class="bg-white rounded-2xl shadow p-6">
+
+        <h1 class="text-3xl font-bold text-sky-700">
+            🏆 Leaderboard
+        </h1>
+
+        <p class="text-gray-600 mt-2">
+            Celebrate your learning achievements with your classmates!
+        </p>
+
+        <p class="text-sm text-gray-500 mt-2">
+            Class {{ g.user.class_name }}
+        </p>
+
+    </div>
+
+
+    <!-- Leaderboard Tabs -->
+    <div class="grid grid-cols-2 gap-3">
+
+        <a href="{{ url_for('student.leaderboard', tab='class') }}"
+           class="text-center rounded-xl p-4 font-semibold
+           {% if active_tab == 'class' %}
+               bg-sky-600 text-white
+           {% else %}
+               bg-white text-sky-700 border
+           {% endif %}">
+
+            ⭐ My Class
+
+        </a>
+
+
+        <a href="{{ url_for('student.leaderboard', tab='week') }}"
+           class="text-center rounded-xl p-4 font-semibold
+           {% if active_tab == 'week' %}
+               bg-sky-600 text-white
+           {% else %}
+               bg-white text-sky-700 border
+           {% endif %}">
+
+            📅 This Week
+
+        </a>
+
+    </div>
+
+
+    <!-- Leaderboard Content -->
+    <div class="bg-white rounded-2xl shadow overflow-hidden">
+
+        {% if active_tab == 'class' %}
+
+            <div class="p-5 border-b">
+
+                <h2 class="text-xl font-bold text-gray-800">
+                    Class Stars Ranking
+                </h2>
+
+                <p class="text-sm text-gray-500">
+                    Ranked by total stars earned
+                </p>
+
+            </div>
+
+            {% set entries = class_leaderboard %}
+            {% set score_label = 'Stars' %}
+
+        {% else %}
+
+            <div class="p-5 border-b">
+
+                <h2 class="text-xl font-bold text-gray-800">
+                    Weekly Quiz Ranking
+                </h2>
+
+                <p class="text-sm text-gray-500">
+                    Quiz points earned in the last 7 days
+                </p>
+
+            </div>
+
+            {% set entries = weekly_leaderboard %}
+            {% set score_label = 'Points' %}
+
+        {% endif %}
+
+
+        {% if entries %}
+
+            <div class="divide-y">
+
+                {% for student in entries %}
+
+                    <div class="flex items-center gap-3 p-4
+                        {% if student.is_current %}
+                            bg-sky-50 border-l-4 border-sky-600
+                        {% endif %}">
+
+                        <!-- Rank -->
+                        <div class="w-10 text-center font-bold text-lg text-gray-600">
+
+                            {% if student.rank == 1 %}
+                                🥇
+                            {% elif student.rank == 2 %}
+                                🥈
+                            {% elif student.rank == 3 %}
+                                🥉
+                            {% else %}
+                                {{ student.rank }}
+                            {% endif %}
+
+                        </div>
+
+
+                        <!-- Student Details -->
+                        <div class="flex-1 min-w-0">
+
+                            <p class="font-semibold text-gray-800">
+
+                                {{ student.first_name }}
+
+                                {% if student.is_current %}
+                                    <span class="text-sky-700 text-sm">
+                                        (You)
+                                    </span>
+                                {% endif %}
+
+                            </p>
+
+                            <p class="text-sm text-gray-500">
+                                Roll No: {{ student.roll_no or 'N/A' }}
+                            </p>
+
+                        </div>
+
+
+                        <!-- Score -->
+                        <div class="text-right font-bold text-sky-700">
+
+                            {{ student.score }}
+
+                            <p class="text-xs text-gray-500 font-normal">
+                                {{ score_label }}
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="p-8 text-center text-gray-500">
+
+                No leaderboard entries available yet.
+
+            </div>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- Back to Dashboard -->
+<a href="{{ url_for('auth.student_home') }}"
+       class="inline-block text-sky-700 font-semibold hover:underline">
+
+        ← Back to Dashboard
+
+    </a>
+
+</div>
+
+{% endblock %}

@@ -1,10 +1,14 @@
+```html
 {% extends "base.html" %}
 {% block main_class %}max-w-3xl{% endblock %}
 
 {% block content %}
 <div class="bg-white rounded-2xl shadow-lg p-6 mt-6">
 
-  <a href="{{ url_for('auth.student_home') }}" class="text-sky-600 font-semibold">← Back to Dashboard</a>
+<a href="{{ url_for('auth.student_home') }}"
+       class="text-sky-600 font-semibold">
+        ← Back to Dashboard
+    </a>
 
   <h1 class="text-3xl font-bold text-sky-700 mt-4">📸 Snap &amp; Learn</h1>
   <p class="text-gray-600 mt-2">
@@ -28,10 +32,11 @@
       </select>
     </div>
 
-    <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white px-6 py-3 rounded-lg font-semibold">
-      Explain Image
-    </button>
-  </form>
+        <button type="submit"
+                class="bg-sky-600 hover:bg-sky-700 text-white px-6 py-3 rounded-lg font-semibold">
+            Explain Image
+        </button>
+    </form>
 
   {% if result %}
   <div class="mt-8 border-t pt-6">
@@ -53,4 +58,20 @@
   {% endif %}
 
 </div>
+
+<script>
+document.querySelectorAll('form').forEach(function(form) {
+    form.addEventListener('submit', function() {
+        const button = form.querySelector('button[type="submit"]');
+
+        if (button && button.querySelector('.btn-loading')) {
+            button.disabled = true;
+            button.querySelector('.btn-text').classList.add('hidden');
+            button.querySelector('.btn-loading').classList.remove('hidden');
+        }
+    });
+});
+</script>
+
 {% endblock %}
+```

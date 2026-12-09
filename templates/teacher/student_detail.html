@@ -1,0 +1,107 @@
+
+{% extends "base.html" %}
+
+{% block main_class %}max-w-6xl{% endblock %}
+
+{% block content %}
+<div class="mt-4 space-y-6">
+
+  <div class="flex flex-wrap justify-between items-center gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-sky-800">👩‍🎓 {{ student.name }}</h1>
+      <p class="text-sm text-gray-500 mt-1">
+        Class {{ student.class_name }} · Roll {{ student.roll_no if student.roll_no is not none else "-" }}
+      </p>
+    </div>
+
+    <a href="{{ url_for('dashboards.teacher_students', **{'class': student.class_name}) }}"
+       class="text-sky-700 underline text-sm">← Back to Students</a>
+  </div>
+
+  <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+    <div class="bg-white rounded-xl shadow p-5">
+      <p class="text-sm text-gray-500">Total Stars</p>
+      <p class="text-2xl font-bold text-amber-500">⭐ {{ student.total_stars or 0 }}</p>
+    </div>
+
+    <div class="bg-white rounded-xl shadow p-5">
+      <p class="text-sm text-gray-500">Last Active</p>
+      <p class="text-lg font-bold text-sky-700">
+        {{ student.last_active.strftime("%d %b %Y") if student.last_active else "Never" }}
+      </p>
+    </div>
+
+    <div class="bg-white rounded-xl shadow p-5">
+      <p class="text-sm text-gray-500">Account Status</p>
+      <p class="text-lg font-bold {% if student.active %}text-green-600{% else %}text-red-600{% endif %}">
+        {{ "Active" if student.active else "Inactive" }}
+      </p>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl shadow p-5">
+    <h2 class="font-bold text-sky-700 text-lg mb-3">📊 Subject Performance</h2>
+
+    {% for s in subjects %}
+    <div class="mb-4">
+      <div class="flex justify-between text-sm mb-1">
+        <span>{{ s.name }}</span>
+        <span class="font-semibold">{{ s.avg }}% · {{ s.quizzes }} quizzes</span>
+      </div>
+      <progress class="w-full h-2" value="{{ s.avg }}" max="100"
+                aria-label="{{ s.name }} average score"></progress>
+    </div>
+    {% else %}
+    <p class="text-sm text-gray-500">No subject performance available yet.</p>
+    {% endfor %}
+  </div>
+
+  <div class="bg-white rounded-xl shadow p-5 overflow-x-auto">
+    <h2 class="font-bold text-sky-700 text-lg mb-3">📝 Recent Quiz History</h2>
+
+    <table class="w-full text-sm text-left">
+      <thead class="bg-sky-50 text-sky-800">
+        <tr>
+          <th class="p-3">Date</th>
+          <th class="p-3">Subject</th>
+          <th class="p-3">Chapter</th>
+          <th class="p-3">Score</th>
+          <th class="p-3">Percentage</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for q in quiz_history %}
+        <tr class="border-t">
+          <td class="p-3">{{ q.taken_at.strftime("%d %b %Y") if q.taken_at else "-" }}</td>
+          <td class="p-3">{{ q.subject or "General" }}</td>
+          <td class="p-3">{{ q.chapter or "-" }}</td>
+          <td class="p-3">{{ q.score }}/{{ q.total }}</td>
+          <td class="p-3">{{ ((q.score / q.total) * 100)|round|int if q.total else 0 }}%</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" class="p-4 text-center text-gray-500">No quizzes taken yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="bg-white rounded-xl shadow p-5">
+    <h2 class="font-bold text-sky-700 text-lg mb-3">💡 Recent Doubts</h2>
+
+    {% for d in recent_doubts %}
+    <div class="border-b py-3">
+      <p class="font-medium text-sm">{{ d.question or "No question text" }}</p>
+      <p class="text-xs text-gray-500 mt-1">
+        {{ d.subject or "General" }} · {{ d.topic or "General topic" }}
+        · {{ d.asked_at.strftime("%d %b %Y") if d.asked_at else "" }}
+      </p>
+    </div>
+    {% else %}
+    <p class="text-sm text-gray-500">No doubts recorded yet.</p>
+    {% endfor %}
+  </div>
+
+</div>
+{% endblock %}

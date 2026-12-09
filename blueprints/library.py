@@ -62,10 +62,6 @@ def _visible(resource):
     return g.user.role != "student" or resource.class_name == g.user.class_name
 
 
-def _managed_by_current_user(resource):
-    return g.user.role == "admin" or resource.uploaded_by == g.user.id
-
-
 def _load(resource_id):
     resource = db.get_or_404(Resource, resource_id)
     if not _visible(resource):
@@ -288,15 +284,7 @@ def library():
 @login_required
 def view_resource(resource_id):
     resource = _load(resource_id)
-    path = _pdf_path(resource)
-    if not path or not os.path.isfile(path):
-        abort(404)
-    cover_path = _cover_path(resource)
-    return render_template(
-        "library_view.html",
-        resource=resource,
-        cover_available=bool(cover_path and os.path.isfile(cover_path)),
-    )
+    return render_template("library_view.html", resource=resource)
 
 
 @bp.route("/library/file/<int:resource_id>")
@@ -304,8 +292,8 @@ def view_resource(resource_id):
 def file_resource(resource_id):
     """Streams the PDF for the viewer iframe (inline, not a download)."""
     resource = _load(resource_id)
-    path = _pdf_path(resource)
-    if not path or not os.path.isfile(path):
+    path = os.path.join(current_app.config["UPLOAD_FOLDER"], resource.file_path)
+    if not os.path.isfile(path):
         abort(404)
     resp = send_file(path, mimetype="application/pdf", as_attachment=False)
     resp.headers["Content-Disposition"] = "inline"
@@ -329,8 +317,8 @@ def cover_resource(resource_id):
 @login_required
 def download_resource(resource_id):
     resource = _load(resource_id)
-    path = _pdf_path(resource)
-    if not path or not os.path.isfile(path):
+    path = os.path.join(current_app.config["UPLOAD_FOLDER"], resource.file_path)
+    if not os.path.isfile(path):
         abort(404)
     name = secure_filename(resource.title) or "document"
     response = send_file(path, mimetype="application/pdf", as_attachment=True,
@@ -373,168 +361,23 @@ def upload_resource():
     elif not _is_real_pdf(file):
         flash("Please upload a real PDF file.", "error")
     else:
-        cover_filename, cover_error = _save_cover(request.files.get("cover_file"))
-        if cover_error:
-            flash(cover_error, "error")
-            return redirect(url_for("library.documents"))
-
-        filename = secrets.token_hex(16) + ".pdf"
+        filename = secrets.token_hex(16) + ".pdf"      # random, unguessable
         upload_dir = current_app.config["UPLOAD_FOLDER"]
         os.makedirs(upload_dir, exist_ok=True)
-        resource = None
-        try:
-            file.save(_stored_file_path(upload_dir, filename))
-            resource = Resource(
-                title=values["title"],
-                category=values["category"],
-                class_name=values["class_name"],
-                subject=values["subject"] or None,
-                chapter=values["chapter"] or None,
-                description=values["description"] or None,
-                file_path=filename,
-                cover_path=cover_filename,
-                uploaded_by=g.user.id,
-            )
-            db.session.add(resource)
-            db.session.commit()
-        except (OSError, SQLAlchemyError):
-            db.session.rollback()
-            _remove_file(_stored_file_path(upload_dir, filename))
-            if cover_filename:
-                _remove_file(_stored_file_path(
-                    current_app.config["COVER_UPLOAD_FOLDER"], cover_filename
-                ))
-            current_app.logger.exception("Library upload failed")
-            flash("The resource could not be uploaded. Please try again.", "error")
-            return redirect(url_for("library.documents"))
-        indexed_chunks = index_resource(resource.id)
-        if indexed_chunks:
-            flash(
-                f"Uploaded “{values['title']}” and indexed {indexed_chunks} text chunks.",
-                "success"
-            )
-        else:
-            flash(
-                f"Uploaded “{values['title']}”, but no readable PDF text was indexed. "
-                "Scanned PDFs need OCR before flashcards or quizzes can be generated.",
-                "warning"
-            )
-    return redirect(url_for("library.documents"))
+        file.save(os.path.join(upload_dir, filename))
 
-
-@bp.route("/library/edit/<int:resource_id>", methods=["GET", "POST"])
-@teacher_required
-def edit_resource(resource_id):
-    resource = db.get_or_404(Resource, resource_id)
-    if not _managed_by_current_user(resource):
-        abort(403)
-
-    if request.method == "POST":
-        values = _resource_form_values()
-        pdf_file = request.files.get("pdf_file")
-        cover_file = request.files.get("cover_file")
-        remove_cover = request.form.get("remove_cover") == "1"
-        error = _validate_values(values)
-
-        if error:
-            flash(error, "error")
-        elif pdf_file and pdf_file.filename and not _is_real_pdf(pdf_file):
-            flash("Please upload a real PDF file.", "error")
-        elif remove_cover and cover_file and cover_file.filename:
-            flash("Choose a new cover or remove the current cover, not both.", "error")
-        else:
-            new_pdf = None
-            new_cover = None
-            if cover_file and cover_file.filename:
-                new_cover, error = _save_cover(cover_file)
-            if error:
-                flash(error, "error")
-            else:
-                old_pdf = _pdf_path(resource)
-                old_cover = _cover_path(resource)
-                reindex = any((
-                    pdf_file and pdf_file.filename,
-                    values["class_name"] != resource.class_name,
-                    values["subject"] != (resource.subject or ""),
-                    values["chapter"] != (resource.chapter or ""),
-                ))
-                try:
-                    if pdf_file and pdf_file.filename:
-                        new_pdf = secrets.token_hex(16) + ".pdf"
-                        os.makedirs(current_app.config["UPLOAD_FOLDER"], exist_ok=True)
-                        pdf_file.save(_pdf_path_from_name(new_pdf))
-
-                    resource.title = values["title"]
-                    resource.category = values["category"]
-                    resource.class_name = values["class_name"]
-                    resource.subject = values["subject"] or None
-                    resource.chapter = values["chapter"] or None
-                    resource.description = values["description"] or None
-                    if new_pdf:
-                        resource.file_path = new_pdf
-                    if new_cover:
-                        resource.cover_path = new_cover
-                    elif remove_cover:
-                        resource.cover_path = None
-                    db.session.commit()
-                except (OSError, SQLAlchemyError):
-                    db.session.rollback()
-                    if new_pdf:
-                        _remove_file(_pdf_path_from_name(new_pdf))
-                    if new_cover:
-                        _remove_file(_stored_file_path(
-                            current_app.config["COVER_UPLOAD_FOLDER"], new_cover
-                        ))
-                    current_app.logger.exception("Library resource update failed")
-                    flash("The resource could not be saved. Please try again.", "error")
-                else:
-                    if new_pdf:
-                        _remove_file(old_pdf)
-                    if new_cover or remove_cover:
-                        _remove_file(old_cover)
-                    if reindex:
-                        indexed_chunks = index_resource(resource.id)
-                        if indexed_chunks:
-                            flash(
-                                f"Resource updated and indexed {indexed_chunks} text chunks.",
-                                "success"
-                            )
-                        else:
-                            flash(
-                                "Resource updated, but no readable PDF text was indexed.",
-                                "warning"
-                            )
-                    else:
-                        flash("Resource updated.", "success")
-                    return redirect(url_for("library.documents"))
-
-    cover_path = _cover_path(resource)
-    return render_template(
-        "teacher/resource_edit.html",
-        resource=resource,
-        cover_available=bool(cover_path and os.path.isfile(cover_path)),
-    )
-
-
-def _pdf_path_from_name(filename):
-    return _stored_file_path(current_app.config["UPLOAD_FOLDER"], filename)
-
-
-@bp.route("/library/reindex/<int:resource_id>", methods=["POST"])
-@teacher_required
-def reindex_resource(resource_id):
-    resource = db.get_or_404(Resource, resource_id)
-    if not _managed_by_current_user(resource):
-        abort(403)
-
-    indexed_chunks = index_resource(resource.id)
-    if indexed_chunks:
-        flash(f"Textbook indexed successfully ({indexed_chunks} text chunks).", "success")
-    else:
-        flash(
-            resource.index_error or "No readable PDF text was indexed.",
-            "error"
-        )
+        db.session.add(Resource(
+            title=values["title"],
+            category=values["category"],
+            class_name=values["class_name"],
+            subject=values["subject"] or None,
+            chapter=values["chapter"] or None,
+            description=values["description"] or None,
+            file_path=filename,
+            uploaded_by=g.user.id,
+        ))
+        db.session.commit()
+        flash(f"Uploaded “{values['title']}”.", "success")
     return redirect(url_for("library.documents"))
 
 
@@ -542,17 +385,15 @@ def reindex_resource(resource_id):
 @teacher_required
 def delete_resource(resource_id):
     resource = db.get_or_404(Resource, resource_id)
-    if not _managed_by_current_user(resource):
-        abort(403)
-    pdf_path = _pdf_path(resource)
-    cover_path = _cover_path(resource)
-    ResourceChunk.query.filter_by(resource_id=resource.id).delete()
+    if g.user.role != "admin" and resource.uploaded_by != g.user.id:
+        abort(403)                      # teachers can only delete their own files
+    path = os.path.join(current_app.config["UPLOAD_FOLDER"], resource.file_path)
+    if os.path.isfile(path):
+        try:
+            os.remove(path)
+        except OSError:
+            pass
     db.session.delete(resource)
     db.session.commit()
-    removed_pdf = _remove_file(pdf_path)
-    removed_cover = _remove_file(cover_path)
-    if removed_pdf and removed_cover:
-        flash("Resource deleted.", "success")
-    else:
-        flash("Resource record deleted, but an uploaded file could not be removed. Contact an administrator.", "warning")
-    return redirect(_safe_next_url("library.documents"))
+    flash("Document deleted.", "success")
+    return redirect(request.referrer or url_for("library.documents"))
