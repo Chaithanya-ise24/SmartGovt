@@ -14,6 +14,9 @@ from blueprints.admin import bp as admin_bp
 from blueprints.ai import bp as ai_bp
 from blueprints.auth import bp as auth_bp
 from blueprints.library import bp as library_bp
+from blueprints.dashboards import bp as dashboards_bp
+from blueprints.overview import bp as overview_bp
+from blueprints.oversight import bp as oversight_bp
 from blueprints.student import bp as student_bp
 from extensions import csrf
 from migrations.add_library_metadata import migrate
@@ -100,6 +103,9 @@ class LibraryTests(unittest.TestCase):
         self.app.register_blueprint(ai_bp)
         self.app.register_blueprint(library_bp)
         self.app.register_blueprint(student_bp)
+        self.app.register_blueprint(dashboards_bp)
+        self.app.register_blueprint(overview_bp)
+        self.app.register_blueprint(oversight_bp)
         self.context = self.app.app_context()
         self.context.push()
         db.create_all()

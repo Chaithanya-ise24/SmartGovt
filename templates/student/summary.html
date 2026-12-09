@@ -34,7 +34,7 @@
   <section class="mt-6 border-t pt-5">
     <h2 class="text-xl font-bold text-sky-800">Summary</h2>
     <div id="summary-text" class="mt-3 whitespace-pre-wrap text-gray-800">{{ generated }}</div>
-    <button type="button" onclick="speak(document.getElementById('summary-text').textContent, '{{ 'kn-IN' if selected.language == 'kn' else 'en-IN' }}')" class="mt-4 bg-purple-600 text-white px-5 py-2 rounded-lg">🔊 Read Aloud</button>
+    <button type="button" onclick="speak(document.getElementById('summary-text').textContent, this.dataset.lang)" data-lang="{{ 'kn-IN' if selected.language == 'kn' else 'en-IN' }}" class="mt-4 bg-purple-600 text-white px-5 py-2 rounded-lg">🔊 Read Aloud</button>
   </section>
   {% endif %}
 </div>

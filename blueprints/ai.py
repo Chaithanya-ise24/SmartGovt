@@ -7,7 +7,7 @@ from PIL import Image, UnidentifiedImageError
 
 from flask import (
     Blueprint, render_template, request,
-    redirect, url_for, flash, g, session, current_app
+    redirect, url_for, flash, g, session, current_app, send_file, abort
 )
 
 from auth_utils import role_required, teacher_required
@@ -86,7 +86,7 @@ def _student_textbook(resource_id):
 
 
 def _chat_answer(history, message, language, subject=None, context=None):
-    if current_app.config.get("AI_DEMO_MODE", True):
+    if current_app.config.get("AI_DEMO_MODE", False):
         return demo_chat_reply(message, language), True
     return chat_reply(
         history,
@@ -127,79 +127,46 @@ def doubt():
     history = get_chat(g.user.id)
     selected_language = _lang(session.get("doubt_language", "en"))
     selected_subject = session.get("doubt_subject", "")
-
     if request.method == "POST":
         message = request.form.get("message", "").strip()
-        subject = request.form.get("subject", "").strip()
-        subject = subject if subject in SUBJECTS else ""
+        raw_subject = request.form.get("subject", "").strip()
+        subject = raw_subject if raw_subject in SUBJECTS else ""
         language = _lang(request.form.get("language", "en"))
         session["doubt_language"] = language
         session["doubt_subject"] = subject
-
         if not message:
             flash("Please enter your question.", "error")
         elif len(message) > 1000:
             flash("Please keep your question under 1000 characters.", "error")
-        elif subject == "" and request.form.get("subject", "").strip():
+        elif raw_subject and not subject:
             flash("Please select a supported subject.", "error")
         elif _rate_limited(g.user.id):
             flash("You have asked many questions. Please try again later.", "error")
         else:
             try:
                 context = retrieve(g.user.class_name, subject, message, k=3)
-                answer, demo_mode = _chat_answer(
-                    history,
-                    message,
-                    language,
-                    subject=subject or None,
-                    context=context
-                )
-                if demo_mode:
-                    flash(
-                        (
-                            "DEMO MODE ಸಕ್ರಿಯವಾಗಿದೆ. ಇದು ಮಾದರಿ ಉತ್ತರ, ಲೈವ್ AI ಉತ್ತರ ಅಲ್ಲ."
-                            if language == "kn"
-                            else "DEMO MODE is enabled. This is a sample response, not live AI."
-                        ),
-                        "warning"
-                    )
-
-                existing = (
-                    DoubtLog.query
-                    .filter_by(student_id=g.user.id, question=message)
-                    .first()
-                )
-                if existing is None:
-                    db.session.add(
-                        DoubtLog(
-                            student_id=g.user.id,
-                            subject=subject or None,
-                            topic=message[:60],
-                            question=message
-                        )
-                    )
+                fell_back = False
+                try:
+                    answer, demo_mode = _chat_answer(
+                        history, message, language,
+                        subject=subject or None, context=context)
+                except AIError as exc:
+                    current_app.logger.warning("AI doubt chat failed, showing sample: %s", exc)
+                    answer, demo_mode, fell_back = demo_chat_reply(message, language), True, True
+                    flash("The AI service is busy right now, so a sample answer is shown.", "warning")
+                if demo_mode and not fell_back:
+                    flash("DEMO MODE is enabled. This is a sample response, not live AI.", "warning")
+                if not demo_mode:  # demo answers never reach analytics
+                    db.session.add(DoubtLog(student_id=g.user.id, subject=subject or None,
+                                            topic=message[:60], question=message))
                     db.session.commit()
-                else:
-                    db.session.rollback()
-
                 add_chat(g.user.id, "user", message)
                 add_chat(g.user.id, "assistant", answer)
-                history = get_chat(g.user.id)
-
-            except AIError as exc:
-                db.session.rollback()
-                current_app.logger.warning("AI doubt chat rejected: %s", exc)
-                flash(
-                    "The external AI service is unavailable right now. Please try again later.",
-                    "error"
-                )
             except Exception:
                 db.session.rollback()
                 current_app.logger.exception("AI doubt chat error")
                 flash("Sorry, something went wrong. Please try again.", "error")
-
         return redirect(url_for("ai.doubt"))
-
     return render_template(
         "student/doubt.html",
         history=history,
@@ -474,3 +441,22 @@ def flashcards_ai():
         textbooks=textbooks,
         subjects=sorted({resource.subject for resource in textbooks if resource.subject})
     )
+
+
+@bp.route("/student/tts")
+@role_required("student")
+def tts():
+    """Reads text aloud (used for Kannada). Returns an mp3."""
+    text = request.args.get("text", "").strip()[:400]
+    if not text:
+        abort(400)
+    lang = "kn" if any("\u0c80" <= ch <= "\u0cff" for ch in text) else "en"
+    try:
+        from gtts import gTTS
+        buf = BytesIO()
+        gTTS(text=text, lang=lang).write_to_fp(buf)
+        buf.seek(0)
+        return send_file(buf, mimetype="audio/mpeg")
+    except Exception:
+        current_app.logger.exception("TTS failed")
+        abort(502)

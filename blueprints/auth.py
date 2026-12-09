@@ -33,7 +33,7 @@ def attempt_login(user, secret):
 def index():
     if g.user:
         return redirect(url_for("auth.home"))
-    return redirect(url_for("auth.login"))
+    return render_template("landing.html")
 
 
 @bp.route("/login", methods=["GET", "POST"])

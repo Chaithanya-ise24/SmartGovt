@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block main_class %}max-w-6xl{% endblock %}
+{% block content %}
+<div class="mt-6 flex flex-wrap items-center gap-3 justify-between">
+  <h1 class="text-2xl font-extrabold text-[#0F2A4A]">🗂️ Content Oversight</h1>
+  <div class="flex gap-2 text-sm">
+    <a href="{{ url_for('oversight.content') }}" class="px-3 py-1.5 rounded-lg border {{ 'bg-[#0F2A4A] text-white' if not selected_class else 'bg-white' }}">All classes</a>
+    {% for c in valid_classes %}
+    <a href="{{ url_for('oversight.content', **{'class': c}) }}" class="px-3 py-1.5 rounded-lg border {{ 'bg-[#0F2A4A] text-white' if selected_class == c else 'bg-white' }}">Class {{ c }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+<section class="bg-white rounded-2xl shadow-sm border p-5 mt-5">
+  <h2 class="font-bold text-[#0F2A4A] mb-3">All uploaded documents ({{ resources|length }})</h2>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-slate-100 text-left"><tr>
+        <th class="p-2">Title</th><th class="p-2">Class</th><th class="p-2">Type</th><th class="p-2">Subject</th><th class="p-2">Uploaded by</th><th class="p-2">Uploaded</th><th class="p-2">Actions</th>
+      </tr></thead>
+      <tbody>
+      {% for r in resources %}
+        <tr class="border-t">
+          <td class="p-2 font-semibold">{{ r.title }}</td><td class="p-2">{{ r.class_name }}</td><td class="p-2">{{ r.category }}</td>
+          <td class="p-2">{{ r.subject }}</td><td class="p-2"><span class="notranslate">{{ r.uploader_name }}</span></td><td class="p-2 text-xs">{{ r.uploaded_at_ist }}</td>
+          <td class="p-2 whitespace-nowrap flex gap-2">
+            <a href="{{ url_for('library.view_resource', resource_id=r.id) }}" class="px-2 py-1 rounded-lg bg-sky-100 text-sky-800 font-semibold">View</a>
+            <form method="POST" action="{{ url_for('library.delete_resource', resource_id=r.id) }}" onsubmit="return confirm('Delete this document and its files?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="next" value="{{ url_for('oversight.content') }}">
+              <button class="px-2 py-1 rounded-lg bg-rose-100 text-rose-800 font-semibold">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="p-4 text-center text-slate-400">No documents found.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="bg-white rounded-2xl shadow-sm border p-5 mt-5 mb-8">
+  <h2 class="font-bold text-[#0F2A4A] mb-3">Latest {{ doubts|length }} student doubts</h2>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-slate-100 text-left"><tr><th class="p-2">Student</th><th class="p-2">Class</th><th class="p-2">Subject</th><th class="p-2">Question</th><th class="p-2">Asked</th></tr></thead>
+      <tbody>
+      {% for d in doubts %}
+        <tr class="border-t align-top">
+          <td class="p-2 font-semibold"><span class="notranslate">{{ d.student_name }}</span></td><td class="p-2">{{ d.class_name }}</td>
+          <td class="p-2">{{ d.subject }}</td><td class="p-2 max-w-md break-words">{{ d.question }}</td><td class="p-2 text-xs">{{ d.asked_at_ist }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="p-4 text-center text-slate-400">No doubts yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

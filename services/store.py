@@ -2,16 +2,18 @@ from models import ChatMessage, db
 
 
 def get_chat(user_id, limit=20):
+    """Last `limit` messages, oldest first."""
     if not isinstance(user_id, int):
         return []
     limit = max(1, min(int(limit or 20), 100))
     rows = (
         ChatMessage.query
         .filter_by(user_id=user_id)
-        .order_by(ChatMessage.created_at.asc(), ChatMessage.id.asc())
+        .order_by(ChatMessage.id.desc())
         .limit(limit)
         .all()
     )
+    rows.reverse()
     return [{"role": row.role, "content": row.content} for row in rows]
 
 

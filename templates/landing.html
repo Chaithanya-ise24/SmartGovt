@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block main_class %}max-w-none{% endblock %}
+{% block main_pad %}p-0{% endblock %}
+
+{% block content %}
+<section class="bg-gradient-to-br from-[#0F2A4A] via-[#14506b] to-teal-700 text-white">
+  <div class="max-w-6xl mx-auto px-4 py-20">
+    <span class="px-3 py-1 bg-white/15 border border-white/20 text-amber-200 rounded-full text-sm font-semibold">Karnataka State Syllabus (KTBS) · Classes 5, 6 &amp; 7</span>
+    <h1 class="text-4xl md:text-5xl font-extrabold mt-4 leading-tight">Nurturing <span class="text-amber-300">curiosity</span>,<br>building <span class="text-teal-200">confidence</span> in Varthur.</h1>
+    <p class="mt-4 text-slate-200 max-w-2xl leading-relaxed">Government Higher Primary School, Varthur, Bengaluru. Every child learns in Kannada and English with digital textbooks, an AI doubt helper, quizzes and caring teachers.</p>
+    <div class="mt-7 flex gap-3 flex-wrap">
+      <a href="{{ url_for('auth.login') }}" class="px-7 py-3.5 rounded-xl bg-amber-400 text-[#0F2A4A] font-extrabold shadow-lg">Login →</a>
+      <a href="#about" class="px-6 py-3.5 rounded-xl border border-white/40 font-semibold">About our school</a>
+    </div>
+  </div>
+</section>
+
+<section class="bg-white border-b">
+  <div class="max-w-6xl mx-auto px-4 py-8 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+    {% for big, small in [('Classes 5–7','Upper primary wing'),('4 core subjects','KTBS curriculum'),('Kannada &amp; English','Bilingual learning'),('AI + Library','Digital learning portal')] %}
+    <div><div class="text-2xl font-extrabold text-[#0F2A4A]">{{ big | safe }}</div><div class="text-sm text-slate-500 mt-1">{{ small }}</div></div>
+    {% endfor %}
+  </div>
+</section>
+
+<section id="about" class="max-w-6xl mx-auto px-4 py-16 grid md:grid-cols-2 gap-10 items-center">
+  <div class="rounded-3xl bg-gradient-to-br from-[#0F2A4A] to-teal-800 text-white p-8 shadow-lg">
+    <div class="text-xs uppercase tracking-widest text-amber-300 font-bold">About the portal</div>
+    <div class="text-5xl my-3">🏛️</div>
+    <p class="text-slate-100 leading-relaxed">SmartGov School brings textbooks, practice quizzes, flashcards and teacher support into one safe place. Only the Headmaster creates accounts, so every user is a verified member of our school.</p>
+  </div>
+  <div>
+    <span class="text-xs font-bold uppercase tracking-wider text-teal-700">About our school</span>
+    <h2 class="text-3xl font-extrabold text-[#0F2A4A] mt-1">Serving the Varthur community</h2>
+    <p class="mt-3 text-slate-600 leading-relaxed">We run under the Department of School Education &amp; Literacy, Government of Karnataka. Teachers combine classroom teaching with bilingual digital tools so each child learns at their own pace.</p>
+    <ul class="mt-4 space-y-2 text-slate-700">
+      <li>✅ Closed, verified portal: accounts and roles are decided by the Headmaster</li>
+      <li>✅ Students see only their own class's books</li>
+      <li>✅ Child-friendly tools in Kannada and English</li>
+    </ul>
+  </div>
+</section>
+
+<section class="bg-slate-100 py-16 border-y">
+  <div class="max-w-6xl mx-auto px-4">
+    <h2 class="text-3xl font-extrabold text-[#0F2A4A] text-center">What students can do</h2>
+    <div class="grid md:grid-cols-4 gap-5 mt-8">
+      {% for icon, title, text in [('📚','Digital Library','KTBS textbooks, notes and worksheets for their class.'),('💡','Ask a Doubt','An AI helper that explains in simple Kannada or English.'),('🎯','Quiz &amp; Flashcards','Textbook-based practice that earns stars.'),('📸','Snap &amp; Learn','Photograph a page and get a simple explanation.')] %}
+      <div class="rounded-2xl bg-white shadow p-5">
+        <div class="text-4xl">{{ icon }}</div>
+        <h3 class="font-bold text-[#0F2A4A] mt-2">{{ title | safe }}</h3>
+        <p class="text-sm text-slate-500 mt-1">{{ text }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="max-w-6xl mx-auto px-4 py-16">
+  <h2 class="text-3xl font-extrabold text-[#0F2A4A]">School circulars &amp; announcements</h2>
+  <p class="text-xs text-slate-400 mt-1">Sample notices. Edit them in templates/landing.html.</p>
+  <div class="mt-6 grid md:grid-cols-2 gap-4">
+    {% for date, title, tag in [('Date','Unit test timetable for Classes 5, 6 &amp; 7','Academic circular'),('Date','Cluster science and mathematics exhibition','School event'),('Date','School Development &amp; Monitoring Committee meeting','Parent circular')] %}
+    <div class="flex gap-4 bg-white rounded-2xl p-4 shadow-sm border">
+      <div class="w-16 h-16 shrink-0 rounded-xl bg-[#0F2A4A] text-amber-300 grid place-items-center text-sm font-bold">{{ date }}</div>
+      <div><span class="text-xs font-bold text-teal-700">{{ tag }}</span><div class="font-semibold text-slate-800">{{ title | safe }}</div></div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<footer class="bg-[#091B30] text-slate-300 text-center text-sm py-6">© Government Higher Primary School, Varthur · Department of School Education &amp; Literacy, Karnataka</footer>
+{% endblock %}

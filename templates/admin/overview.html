@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block main_class %}max-w-6xl{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-extrabold text-[#0F2A4A] mt-6">🏫 Headmaster Overview</h1>
+<p class="text-sm text-slate-500">Live data from your school database.</p>
+
+<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mt-5">
+  {% for icon, value, label, color in [('🧒', totals.students, 'Students', 'from-teal-600 to-emerald-700'), ('👩‍🏫', totals.teachers, 'Teachers', 'from-amber-500 to-orange-600'), ('📚', totals.documents, 'Documents', 'from-[#0F2A4A] to-blue-800'), ('🔎', totals.indexed, 'Indexed textbooks', 'from-purple-600 to-indigo-700'), ('🎯', totals.quizzes, 'Quizzes taken', 'from-pink-500 to-rose-600'), ('💡', totals.doubts, 'Doubts asked', 'from-sky-500 to-cyan-600')] %}
+  <div class="rounded-2xl p-4 text-white bg-gradient-to-br {{ color }} shadow">
+    <div class="text-xl">{{ icon }}</div><div class="text-3xl font-extrabold">{{ value }}</div><div class="text-xs opacity-90">{{ label }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="grid md:grid-cols-2 gap-4 mt-5">
+  <div class="bg-white rounded-2xl shadow-sm border p-5"><h2 class="font-bold text-[#0F2A4A] mb-2">Quizzes per day (last 14 days)</h2><canvas id="c-day"></canvas></div>
+  <div class="bg-white rounded-2xl shadow-sm border p-5"><h2 class="font-bold text-[#0F2A4A] mb-2">Doubts by subject</h2>
+    {% if per_subject.values %}<canvas id="c-sub"></canvas>{% else %}<p class="text-slate-400 text-sm py-10 text-center">No doubts asked yet.</p>{% endif %}</div>
+  <div class="bg-white rounded-2xl shadow-sm border p-5"><h2 class="font-bold text-[#0F2A4A] mb-2">Average score % by class</h2><canvas id="c-cls"></canvas></div>
+  <div class="bg-white rounded-2xl shadow-sm border p-5">
+    <h2 class="font-bold text-[#0F2A4A] mb-3">Top 5 students by stars</h2>
+    {% for s in top %}
+    <div class="flex justify-between py-2 border-b last:border-0"><span><span class="notranslate">{{ s.name }}</span> <span class="text-xs text-slate-500">Class {{ s.class_name }}</span></span><span class="font-bold">⭐ {{ s.total_stars or 0 }}</span></div>
+    {% else %}<p class="text-slate-400 text-sm">No students yet.</p>{% endfor %}
+  </div>
+</div>
+
+<div class="grid sm:grid-cols-4 gap-3 mt-5 mb-8">
+  <a href="{{ url_for('admin.admin_users') }}" class="p-4 rounded-xl bg-sky-50 border border-sky-200 font-bold text-sky-900">👥 Manage users</a>
+  <a href="{{ url_for('library.documents') }}" class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 font-bold text-emerald-900">📚 Library</a>
+  <a href="{{ url_for('oversight.content') }}" class="p-4 rounded-xl bg-rose-50 border border-rose-200 font-bold text-rose-900">🗂️ Content oversight</a>
+  <a href="{{ url_for('dashboards.analytics') }}" class="p-4 rounded-xl bg-purple-50 border border-purple-200 font-bold text-purple-900">📊 Class analytics</a>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script id="per-day-data" type="application/json">{{ per_day | tojson }}</script>
+<script id="per-subject-data" type="application/json">{{ per_subject | tojson }}</script>
+<script id="per-class-data" type="application/json">{{ per_class | tojson }}</script>
+<script>
+  const perDay = JSON.parse(document.getElementById('per-day-data').textContent);
+  const perSub = JSON.parse(document.getElementById('per-subject-data').textContent);
+  const perCls = JSON.parse(document.getElementById('per-class-data').textContent);
+  new Chart(document.getElementById('c-day'), {type: 'bar',
+    data: {labels: perDay.labels, datasets: [{label: 'Quizzes', data: perDay.values, backgroundColor: '#0F2A4A', borderRadius: 6}]},
+    options: {scales: {y: {beginAtZero: true, ticks: {precision: 0}}}}});
+  if (document.getElementById('c-sub')) new Chart(document.getElementById('c-sub'), {type: 'doughnut',
+    data: {labels: perSub.labels, datasets: [{data: perSub.values, backgroundColor: ['#0F2A4A', '#0D9488', '#F59E0B', '#E11D48', '#7C3AED']}]}});
+  new Chart(document.getElementById('c-cls'), {type: 'bar',
+    data: {labels: perCls.labels, datasets: [{label: 'Average %', data: perCls.avg, backgroundColor: '#0D9488', borderRadius: 6}]},
+    options: {scales: {y: {beginAtZero: true, max: 100}}}});
+</script>
+{% endblock %}

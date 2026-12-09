@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block main_class %}max-w-6xl{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-extrabold text-[#0F2A4A] mt-6">📊 {{ 'School' if g.user.role == 'admin' else 'Class' }} Analytics</h1>
+<p class="text-sm text-slate-500">Real activity from your students. Demo quizzes and sample answers are never counted.</p>
+
+<div class="grid md:grid-cols-3 gap-4 mt-5">
+  {% for c in classes %}
+  <div class="bg-white rounded-2xl shadow-sm border p-5">
+    <h2 class="font-bold text-[#0F2A4A] text-lg">Class {{ c.name }}</h2>
+    <div class="grid grid-cols-2 gap-2 mt-3 text-center">
+      <div class="bg-sky-50 rounded-xl p-2"><div class="text-2xl font-extrabold">{{ c.students }}</div><div class="text-xs text-slate-500">Students</div></div>
+      <div class="bg-emerald-50 rounded-xl p-2"><div class="text-2xl font-extrabold">{{ c.avg }}%</div><div class="text-xs text-slate-500">Avg score</div></div>
+      <div class="bg-amber-50 rounded-xl p-2"><div class="text-2xl font-extrabold">{{ c.quizzes }}</div><div class="text-xs text-slate-500">Quizzes</div></div>
+      <div class="bg-purple-50 rounded-xl p-2"><div class="text-2xl font-extrabold">{{ c.doubts }}</div><div class="text-xs text-slate-500">Doubts</div></div>
+    </div>
+    <p class="text-xs text-slate-500 mt-3">{{ c.docs }} documents in library</p>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="grid md:grid-cols-2 gap-4 mt-4">
+  <div class="bg-white rounded-2xl shadow-sm border p-5">
+    <h2 class="font-bold text-[#0F2A4A] mb-2">Average score by subject</h2>
+    {% if subjects %}<canvas id="c-subj"></canvas>{% else %}<p class="text-slate-400 text-sm py-10 text-center">No quizzes taken yet.</p>{% endif %}
+  </div>
+  <div class="bg-white rounded-2xl shadow-sm border p-5">
+    <h2 class="font-bold text-[#0F2A4A] mb-3">Chapters that need revision</h2>
+    {% for w in weak %}
+    <div class="flex justify-between items-center p-2.5 mb-2 rounded-xl {{ 'bg-rose-50' if w.avg < 50 else 'bg-amber-50' if w.avg < 75 else 'bg-emerald-50' }}">
+      <span class="font-medium">{{ w.subject }} · {{ w.chapter }} <span class="text-xs text-slate-500">({{ w.attempts }} attempts)</span></span>
+      <span class="font-bold">{{ w.avg }}%</span>
+    </div>
+    {% else %}<p class="text-slate-400 text-sm">No quiz data yet.</p>{% endfor %}
+  </div>
+  <div class="bg-white rounded-2xl shadow-sm border p-5">
+    <h2 class="font-bold text-[#0F2A4A] mb-3">⭐ Top students</h2>
+    {% for s in top %}
+    <div class="flex justify-between py-2 border-b last:border-0"><span><span class="notranslate">{{ s.name }}</span> <span class="text-xs text-slate-500">Class {{ s.class_name }}</span></span><span class="font-bold">{{ s.total_stars or 0 }}</span></div>
+    {% else %}<p class="text-slate-400 text-sm">No students yet.</p>{% endfor %}
+  </div>
+  <div class="bg-white rounded-2xl shadow-sm border p-5">
+    <h2 class="font-bold text-[#0F2A4A] mb-3">💡 Recent doubts</h2>
+    {% for d, u in recent %}
+    <div class="py-2 border-b last:border-0 text-sm"><span class="font-semibold notranslate">{{ u.name }}</span> <span class="text-xs text-slate-500">Class {{ u.class_name }} · {{ d.subject or 'General' }}</span><div class="text-slate-700 break-words">{{ d.question }}</div></div>
+    {% else %}<p class="text-slate-400 text-sm">No doubts yet.</p>{% endfor %}
+  </div>
+</div>
+
+<div class="mt-5 mb-8 flex gap-3">
+  <a href="{{ url_for('dashboards.student_view', **{'class': '5'}) }}" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-semibold text-sm">👀 Student View</a>
+  <a href="{{ url_for('library.documents') }}" class="px-4 py-2 rounded-xl bg-slate-200 font-semibold text-sm">📂 Documents</a>
+</div>
+
+{% if subjects %}
+<template id="analytics-subject-data" type="application/json">{{ subjects | tojson }}</template>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  const subj = JSON.parse(document.getElementById('analytics-subject-data').textContent);
+  new Chart(document.getElementById('c-subj'), {type: 'bar',
+    data: {labels: subj.map(s => s.name), datasets: [{label: 'Average %', data: subj.map(s => s.avg), backgroundColor: '#0F2A4A', borderRadius: 6}]},
+    options: {scales: {y: {beginAtZero: true, max: 100}}}});
+</script>
+{% endif %}
+{% endblock %}

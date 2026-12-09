@@ -56,7 +56,8 @@ class GeminiRequestRetryTests(unittest.TestCase):
     def test_retries_are_limited(self):
         error = self._provider_error(504)
         request = Mock(side_effect=[error, error, error])
-        with patch.object(ai_service.time, "sleep") as sleep:
+        with patch.object(ai_service, "_fallback_model_name", return_value=None), \
+             patch.object(ai_service.time, "sleep") as sleep:
             with self.assertRaises(ai_service.AIError):
                 ai_service._run_gemini_request("test", "test-model", request)
 

@@ -8,73 +8,170 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="{{ url_for('static', filename='js/api.js') }}"></script>
   <script src="{{ url_for('static', filename='js/speech.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/i18n/ai.js') }}"></script>
 </head>
 <body class="bg-sky-50 min-h-screen">
-  <nav class="bg-sky-600 text-white p-4 flex flex-wrap gap-3 justify-between items-center">
+  <nav class="bg-[#0F2A4A] text-white p-4 flex flex-wrap gap-3 justify-between items-center">
     <div class="flex flex-wrap gap-4 items-center">
-    <span class="font-bold text-lg">🏫 SmartGov School – GHPS Varthur</span>
+      <a href="{{ url_for('auth.index') }}" class="font-bold text-lg">🏫 SmartGov School – GHPS Varthur</a>
       {% if g.user %}
         {% block nav_links %}
           {% if g.user.role == 'student' %}
             <a class="underline" href="{{ url_for('auth.student_home') }}">Home</a>
             <a class="underline" href="{{ url_for('library.library') }}">Library</a>
+            <a class="underline" href="{{ url_for('ai.doubt') }}">Doubt</a>
+            <a class="underline" href="{{ url_for('ai.snap') }}">Snap</a>
+            <a class="underline" href="{{ url_for('student.quiz') }}">Quiz</a>
             <a class="underline" href="{{ url_for('ai.summary') }}">Summary</a>
             <a class="underline" href="{{ url_for('ai.flashcards_ai') }}">AI Flashcards</a>
-            <a class="underline" href="{{ url_for('student.quiz') }}">Textbook Quiz</a>
-            {# Members add student links here, e.g. Chat, Quiz, Progress #}
+            <a class="underline" href="{{ url_for('student.progress') }}">Progress</a>
           {% elif g.user.role == 'teacher' %}
             <a class="underline" href="{{ url_for('auth.teacher_home') }}">Home</a>
             <a class="underline" href="{{ url_for('library.documents') }}">Documents</a>
             <a class="underline" href="{{ url_for('ai.worksheet') }}">Worksheet</a>
+            <a class="underline" href="{{ url_for('dashboards.analytics') }}">Analytics</a>
           {% elif g.user.role == 'admin' %}
             <a class="underline" href="{{ url_for('auth.admin_home') }}">Home</a>
             <a class="underline" href="{{ url_for('admin.admin_users') }}">Users</a>
             <a class="underline" href="{{ url_for('library.documents') }}">Documents</a>
+            <a class="underline" href="{{ url_for('overview.school') }}">Overview</a>
+            <a class="underline" href="{{ url_for('oversight.content') }}">Content</a>
+            <a class="underline" href="{{ url_for('dashboards.analytics') }}">Analytics</a>
           {% endif %}
         {% endblock %}
       {% endif %}
     </div>
     <div class="flex gap-3 items-center">
-      <button id="lang-toggle" class="bg-white/20 px-2 py-1 rounded text-sm hidden">ಕನ್ನಡ / EN</button>
+      <button id="lang-switch" type="button" role="switch" aria-checked="false" aria-label="Language"
+              class="notranslate relative w-24 h-9 rounded-full bg-white/25 ring-1 ring-white/40 focus:outline-none shrink-0">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-white">EN</span>
+        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-white">ಕನ್ನಡ</span>
+        <span id="lang-knob" class="absolute top-1 h-7 w-11 rounded-full bg-white text-sky-700 text-xs font-bold flex items-center justify-center shadow transition-all duration-200" style="left:4px">EN</span>
+      </button>
       {% if g.user %}
-        <span>{{ g.user.name }} ({{ g.user.role }}) · <a class="underline" href="{{ url_for('auth.logout') }}">Logout</a></span>
+        <span><span class="notranslate">{{ g.user.name }} ({{ g.user.role }})</span> · <a class="underline" href="{{ url_for('auth.logout') }}">Logout</a></span>
+      {% else %}
+        <a href="{{ url_for('auth.login') }}" class="px-4 py-2 rounded-lg bg-amber-400 text-[#0F2A4A] font-bold text-sm">🔐 Login</a>
       {% endif %}
     </div>
   </nav>
-  <main class="{% block main_class %}max-w-md{% endblock %} mx-auto p-4">
+
+  <main class="{% block main_class %}max-w-md{% endblock %} mx-auto {% block main_pad %}p-4{% endblock %}">
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for cat, msg in messages %}
-        <div class="mb-3 p-3 rounded {{ 'bg-red-100 text-red-700' if cat=='error' else 'bg-amber-100 text-amber-800' if cat=='warning' else 'bg-green-100 text-green-700' }}">{{ msg }}</div>
+        {% set clean_msg = (msg | string | trim) if msg is not none else '' %}
+        {% if clean_msg %}
+          <div role="alert" class="mb-3 p-3 rounded border font-medium {{ 'bg-red-100 text-red-800 border-red-300' if cat == 'error' else 'bg-amber-100 text-amber-900 border-amber-300' if cat == 'warning' else 'bg-green-100 text-green-800 border-green-300' }}">{{ clean_msg }}</div>
+        {% endif %}
       {% endfor %}
     {% endwith %}
     {% block content %}{% endblock %}
   </main>
 
-      <script>
-    // Puts an eye icon inside the right edge of every password box
+  <style>
+    .goog-te-banner-frame, .skiptranslate > iframe, #goog-gt-tt, .goog-te-balloon-frame { display: none !important; }
+    body { top: 0 !important; }
+    .goog-text-highlight { background: none !important; box-shadow: none !important; }
+  </style>
+  <div id="google_translate_element" class="notranslate" style="display:none"></div>
+
+  <script>
+    // Eye icon inside every password box
     document.querySelectorAll('input[type="password"]').forEach(function (input) {
       var wrap = document.createElement('div');
       wrap.className = 'relative w-full';
       input.parentNode.insertBefore(wrap, input);
       wrap.appendChild(input);
-      input.classList.add('pr-10');            // keeps typed text clear of the icon
-
+      input.classList.add('pr-10');
       var btn = document.createElement('button');
-      btn.type = 'button';                     // never submits the form
+      btn.type = 'button';
       btn.textContent = '👁';
-      btn.title = 'Show or hide';
       btn.setAttribute('aria-label', 'Show or hide password');
       btn.className = 'absolute inset-y-0 right-0 px-3 flex items-center text-lg';
       wrap.appendChild(btn);
-
       btn.addEventListener('click', function () {
-        var isHidden = input.type === 'password';
-        input.type = isHidden ? 'text' : 'password';
-        btn.textContent = isHidden ? '🙈' : '👁';
+        var hidden = input.type === 'password';
+        input.type = hidden ? 'text' : 'password';
+        btn.textContent = hidden ? '🙈' : '👁';
       });
     });
+
+    // "Please wait..." on form submit (after browser validation passes)
+    (function () {
+      function lang() { var s = ''; try { s = localStorage.getItem('lang') || ''; } catch (e) {} return s === 'kn' ? 'kn' : 'en'; }
+      function label() { return lang() === 'kn' ? 'ದಯವಿಟ್ಟು ನಿರೀಕ್ಷಿಸಿ...' : 'Please wait...'; }
+      function wait(btn) {
+        if (!btn || btn.dataset.loadingActive === '1') return;
+        btn.dataset.loadingActive = '1';
+        if (btn.tagName === 'INPUT') { btn.dataset.origLabel = btn.value; btn.value = label(); }
+        else { btn.dataset.origHtml = btn.innerHTML; btn.textContent = label(); }
+        btn.disabled = true;
+        btn.classList.add('opacity-70', 'cursor-not-allowed');
+      }
+      function restore() {
+        document.querySelectorAll('[data-loading-active="1"]').forEach(function (btn) {
+          if (btn.tagName === 'INPUT') { if (btn.dataset.origLabel !== undefined) btn.value = btn.dataset.origLabel; }
+          else if (btn.dataset.origHtml !== undefined) { btn.innerHTML = btn.dataset.origHtml; }
+          btn.disabled = false;
+          btn.classList.remove('opacity-70', 'cursor-not-allowed');
+          delete btn.dataset.loadingActive;
+        });
+      }
+      document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form || form.tagName !== 'FORM' || e.defaultPrevented) return;
+        if (form.hasAttribute('data-no-loading') || form.target === '_blank') return;
+        var active = e.submitter;
+        var buttons = form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]');
+        if (active && !active.disabled) wait(active); else if (buttons.length) wait(buttons[0]);
+        buttons.forEach(function (b) {
+          if (b !== active && !b.disabled) {
+            b.dataset.loadingActive = '1'; b.disabled = true;
+            b.classList.add('opacity-70', 'cursor-not-allowed');
+          }
+        });
+        setTimeout(restore, 20000);
+      });
+      window.addEventListener('pageshow', restore);
+    })();
+
+    // One language switch (EN <-> ಕನ್ನಡ). Kannada uses Google Website Translator.
+    (function () {
+      function getLang() { var s = ''; try { s = localStorage.getItem('lang') || ''; } catch (e) {} return s === 'kn' ? 'kn' : 'en'; }
+      function setCookie(v) {
+        document.cookie = 'googtrans=' + v + ';path=/';
+        document.cookie = 'googtrans=' + v + ';path=/;domain=' + location.hostname;
+      }
+      function clearCookie() {
+        var past = 'googtrans=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT';
+        document.cookie = past;
+        document.cookie = past + ';domain=' + location.hostname;
+        document.cookie = past + ';domain=.' + location.hostname;
+      }
+      window.googleTranslateElementInit = function () {
+        new google.translate.TranslateElement({ pageLanguage: 'en', includedLanguages: 'kn', autoDisplay: false }, 'google_translate_element');
+      };
+      var lang = getLang();
+      document.documentElement.lang = lang;
+      if (lang === 'kn') {
+        setCookie('/en/kn');
+        var s = document.createElement('script');
+        s.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+        document.body.appendChild(s);
+      } else { clearCookie(); }
+
+      var btn = document.getElementById('lang-switch'), knob = document.getElementById('lang-knob');
+      if (btn && knob) {
+        knob.style.left = lang === 'kn' ? '48px' : '4px';
+        knob.textContent = lang === 'kn' ? 'ಕನ್ನಡ' : 'EN';
+        btn.setAttribute('aria-checked', lang === 'kn' ? 'true' : 'false');
+        document.querySelectorAll('select[name="language"]').forEach(function (sel) { sel.value = lang; });
+        btn.addEventListener('click', function () {
+          var next = lang === 'kn' ? 'en' : 'kn';
+          try { localStorage.setItem('lang', next); } catch (e) {}
+          location.reload();
+        });
+      }
+    })();
   </script>
 </body>
 </html>

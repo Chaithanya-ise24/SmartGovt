@@ -258,7 +258,9 @@ def demo_chat_reply(message, language="en"):
 
 
 def _language_name(language):
-    return "Kannada" if language == "kn" else "English"
+    if language == "kn":
+        return "Kannada (write EVERYTHING in Kannada script ಕನ್ನಡ; do not use English sentences)"
+    return "English"
 
 
 def _api_settings():
@@ -649,3 +651,29 @@ def generate_flashcards(class_name, subject, chapter, language="en", context=Non
             "source_page": source_page
         })
     return cards
+
+
+def _use_groq():
+    try:
+        return str(current_app.config.get("LLM_PROVIDER", "gemini")).strip().lower() == "groq"
+    except RuntimeError:  # no app context (unit tests)
+        return False
+
+
+def _dispatch_to_groq(function_name):
+    original = globals()[function_name]
+
+    def wrapper(*args, **kwargs):
+        if _use_groq() and not _demo_enabled():
+            from services import groq_service
+            return getattr(groq_service, function_name)(*args, **kwargs)
+        return original(*args, **kwargs)
+
+    wrapper.__name__ = original.__name__
+    wrapper.__doc__ = original.__doc__
+    return wrapper
+
+
+for _name in ("chat_reply", "explain_image", "generate_quiz",
+              "generate_summary", "generate_worksheet", "generate_flashcards"):
+    globals()[_name] = _dispatch_to_groq(_name)

@@ -67,30 +67,31 @@
       <button type="button" id="next" class="rounded-xl border border-sky-300 py-3 font-semibold text-sky-800">Next</button>
     </div>
   </section>
+  <script id="flashcards-data" type="application/json">{{ cards | tojson }}</script>
   <script>
-    const cards = {{ cards | tojson }};
+    const flashcardsData = JSON.parse(document.getElementById("flashcards-data").textContent);
     let index = 0;
     let revealed = false;
     const cardText = document.getElementById("card-text");
     const flipButton = document.getElementById("flip");
     function showCard() {
-      const card = cards[index];
+      const card = flashcardsData[index];
       document.getElementById("card-label").textContent = revealed ? "Answer" : "Question";
       cardText.textContent = revealed ? card.answer : card.question;
       document.getElementById("card-source").textContent =
         `${card.subject} · ${card.chapter} · ${card.source_title} · Page ${card.source_page}`;
-      document.getElementById("card-count").textContent = `Card ${index + 1} of ${cards.length}`;
+      document.getElementById("card-count").textContent = `Card ${index + 1} of ${flashcardsData.length}`;
       flipButton.textContent = revealed ? "Hide answer" : "Reveal answer";
       flipButton.setAttribute("aria-expanded", String(revealed));
     }
     flipButton.addEventListener("click", () => { revealed = !revealed; showCard(); });
     document.getElementById("previous").addEventListener("click", () => {
-      index = (index - 1 + cards.length) % cards.length;
+      index = (index - 1 + flashcardsData.length) % flashcardsData.length;
       revealed = false;
       showCard();
     });
     document.getElementById("next").addEventListener("click", () => {
-      index = (index + 1) % cards.length;
+      index = (index + 1) % flashcardsData.length;
       revealed = false;
       showCard();
     });

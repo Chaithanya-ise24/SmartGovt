@@ -2,6 +2,7 @@ import os
 import secrets
 import warnings
 from pathlib import Path
+from urllib.parse import urlparse
 
 from flask import (Blueprint, render_template, request, redirect,
                    url_for, flash, abort, send_file, current_app, g)
@@ -122,7 +123,6 @@ def _search_resources(query):
         )
 
     resources = query.order_by(Resource.uploaded_at.desc(), Resource.id.desc()).all()
-    # Do not show students actions that point to a missing PDF.
     if g.user.role == "student":
         resources = [
             resource for resource in resources
@@ -249,6 +249,14 @@ def _remove_file(path):
             current_app.logger.exception("Could not remove Library upload: %s", path)
             return False
     return True
+
+
+def _safe_next_url(default_endpoint):
+    next_url = request.args.get("next") or request.form.get("next") or ""
+    parsed = urlparse(next_url)
+    if next_url.startswith("/") and not next_url.startswith("//") and not parsed.netloc:
+        return next_url
+    return url_for(default_endpoint)
 
 
 # ------------------------------------------------------------------ student
@@ -547,4 +555,4 @@ def delete_resource(resource_id):
         flash("Resource deleted.", "success")
     else:
         flash("Resource record deleted, but an uploaded file could not be removed. Contact an administrator.", "warning")
-    return redirect(url_for("library.documents"))
+    return redirect(_safe_next_url("library.documents"))
